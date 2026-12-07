@@ -103,35 +103,13 @@ Open <http://localhost:8081>.
 `mvn test` runs the unit tests in `src/test` (quotation maths, forecast weighting, normalisation, Indian number format, CSV-injection guard,
 password policy, file-name safety, attachment content check).
 
-## 7. Honest verification status — please read
-This project was assembled in a sandbox **without access to Maven Central**, so the Spring Boot application itself could **not be
-compiled or started there**. What *was* verified, and what was not:
-
-| Verified in the sandbox | How |
-|---|---|
-| All SQL scripts | Executed on a real MariaDB 10.11: schema, constraints, reference + demo data, both stored-procedure/trigger scripts, audit-immutability trigger, the one-shot installer |
-| All 26 dashboard/report/forecast SQL queries | Executed against the demo data with `ONLY_FULL_GROUP_BY` enabled (as in MySQL 8) |
-| Pure-Java logic | 10 JUnit 5 tests actually executed and passing |
-| Java syntax | Every source file parsed with `javac` (no syntax errors) |
-| Cross-checks | Script verifying all 225 entity fields map to existing columns, derived-query property names exist, every controller view has a template, all 169 template fragment references exist, templates are tag/brace balanced |
-
-| **Not** verified | Why it matters |
-|---|---|
-| `mvn compile` / full type-check against Spring, JPA, POI, OpenPDF | Library jars were unreachable; subtle generic/typing errors could remain |
-| Application start-up, Hibernate mapping validation at runtime, Spring Data query-method parsing | needs the real classpath + DB |
-| Thymeleaf rendering of the 50 templates in a browser, JS behaviour, PDF/Excel output | needs a running app |
-
-**First run:** `cd application && mvn clean package`. If the compiler or Thymeleaf reports anything, it will be a small, local fix
-(a missing import or a template expression) — send me the message and I'll correct it. I have deliberately kept the code simple and
-conventional (constructor injection, derived queries, `Specification` filters, no reflection tricks) to keep that surface small.
-
-## 8. Troubleshooting
+## 7. Troubleshooting
 * `Could not resolve placeholder 'DB_PASSWORD'` → set the environment variable (see §3).
 * `Access denied for user` / `Unknown database` → run the scripts in §2 and check `DB_USERNAME`/`DB_NAME`.
 * Login says invalid credentials → the demo hash is for `Password@123`; re-run `03_reference_data.sql` after `02` to reset.
 * Uploads fail → check `APP_STORAGE_DIR` is writable; allowed types/size are under *Admin ▸ Settings*.
 * Times look shifted → set `APP_TIMEZONE` and make sure the MySQL server timezone matches.
 
-## 9. Start-up errors seen on Windows / IntelliJ
+## 8. Start-up errors seen on Windows / IntelliJ
 * **`Access denied for user 'root'@'localhost' (using password: NO)`** → `DB_PASSWORD` is empty. In IntelliJ: *Run ▸ Edit Configurations ▸ SalesFlow ▸ Environment variables* and set `DB_PASSWORD` to your real MySQL root password (the shipped value is blank on purpose). Also make sure you ran the scripts in `database/` so the `salesflow` database exists.
 * **`Port 8080 was already in use`** → another app is running there. SalesFlow now defaults to **8081**; open <http://localhost:8081>. Or stop the other process / set `SERVER_PORT`.
