@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(${lead.leadName}, 'leads', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <div>
+      <h1 th:text="${lead.leadName}">Lead</h1>
+      <div class="text-muted"><span th:text="${lead.company}">Company</span>
+        <span th:replace="~{fragments/ui :: badge(${lead.status})}"></span> <span th:replace="~{fragments/ui :: badge(${lead.priority})}"></span></div>
+    </div>
+    <div class="sf-actions">
+      <a class="btn btn-outline-secondary" th:href="@{/leads}" data-back><i class="bi bi-arrow-left me-1"></i>Back</a>
+      <a class="btn btn-outline-secondary" th:href="@{/leads/{id}/edit(id=${lead.id})}"><i class="bi bi-pencil me-1"></i>Edit</a>
+      <a class="btn btn-primary" th:if="${canConvert}" th:href="@{/leads/{id}/convert(id=${lead.id})}"><i class="bi bi-arrow-right-circle me-1"></i>Convert to customer</a>
+    </div>
+  </div>
+  <div class="alert alert-info" th:if="${lead.convertedCustomer != null}"><i class="bi bi-link-45deg me-1"></i>Converted on <span th:text="${@fmt.dateTime(lead.convertedAt)}">date</span> to customer
+    <a th:href="@{/customers/{id}(id=${lead.convertedCustomer.id})}" th:text="${lead.convertedCustomer.customerName}">Customer</a>. This lead record is kept for traceability.</div>
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="card mb-3"><div class="card-header">Details</div><div class="card-body">
+        <dl class="sf-dl">
+          <dt>Email</dt><dd><a th:if="${lead.email != null}" th:href="'mailto:' + ${lead.email}" th:text="${lead.email}">e</a><span th:if="${lead.email == null}">-</span></dd>
+          <dt>Phone</dt><dd th:text="${lead.phone != null ? lead.phone : '-'}">-</dd>
+          <dt>Source</dt><dd th:text="${lead.source != null ? lead.source.sourceName : '-'}">-</dd>
+          <dt>Industry</dt><dd th:text="${lead.industry != null ? lead.industry : '-'}">-</dd>
+          <dt>Location</dt><dd th:text="${lead.location != null ? lead.location : '-'}">-</dd>
+          <dt>Budget</dt><dd th:text="${lead.budget != null ? @fmt.money(lead.budget) : '-'}">-</dd>
+          <dt>Owner</dt><dd th:text="${lead.owner != null ? lead.owner.fullName : 'Unassigned'}">-</dd>
+          <dt>Assigned by</dt><dd th:text="${lead.assignedBy != null ? lead.assignedBy.fullName : '-'}">-</dd>
+          <dt>Created</dt><dd><span th:text="${@fmt.dateTime(lead.createdAt)}">d</span> by <span th:text="${lead.createdBy != null ? lead.createdBy.fullName : '-'}">u</span></dd>
+          <dt>Requirement</dt><dd style="white-space:pre-line" th:text="${lead.requirement != null ? lead.requirement : '-'}">-</dd>
+          <dt>Notes</dt><dd style="white-space:pre-line" th:text="${lead.notes != null ? lead.notes : '-'}">-</dd>
+        </dl></div></div>
+      <div class="card mb-3" th:if="${!#lists.isEmpty(nextStatuses)}"><div class="card-header">Update status</div>
+        <form class="card-body" th:action="@{/leads/{id}/status(id=${lead.id})}" method="post">
+          <div class="mb-2"><select class="form-select form-select-sm" name="status" aria-label="New status" required>
+            <option th:each="s : ${nextStatuses}" th:value="${s.name()}" th:text="${s.label}">Contacted</option></select></div>
+          <div class="mb-2"><input class="form-control form-control-sm" name="note" maxlength="300" placeholder="Note (optional)"></div>
+          <button class="btn btn-primary btn-sm" type="submit">Update status</button>
+          <div class="form-text">Allowed moves follow the configured status rules.</div>
+        </form></div>
+      <div class="card mb-3" th:if="${me.managerOrAdmin}"><div class="card-header">Assign / reassign</div>
+        <form class="card-body" th:action="@{/leads/{id}/assign(id=${lead.id})}" method="post">
+          <div class="mb-2"><select class="form-select form-select-sm" name="ownerId" aria-label="Owner" required>
+            <option value="">Choose a sales executive</option>
+            <option th:each="u : ${owners}" th:value="${u.id}" th:text="${u.fullName}" th:selected="${lead.owner != null and lead.owner.id == u.id}">User</option></select></div>
+          <button class="btn btn-primary btn-sm" type="submit">Assign</button>
+        </form></div>
+      <div class="card" th:if="${!#lists.isEmpty(assignments)}"><div class="card-header">Ownership history</div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item small" th:each="a : ${assignments}"><span th:text="${a.fromUser != null ? a.fromUser.fullName : 'Unassigned'}">A</span> &rarr; <strong th:text="${a.toUser.fullName}">B</strong>
+            <div class="text-muted">by <span th:text="${a.assignedBy != null ? a.assignedBy.fullName : '-'}">C</span> &middot; <span th:text="${@fmt.dateTime(a.assignedAt)}">d</span></div></li>
+        </ul></div>
+    </div>
+    <div class="col-lg-8">
+      <div class="card"><div class="card-body">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+          <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-timeline" type="button" role="tab">Timeline</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-tasks" type="button" role="tab">Tasks <span class="badge sf-badge-secondary" th:text="${#lists.size(tasks)}">0</span></button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-docs" type="button" role="tab">Documents <span class="badge sf-badge-secondary" th:text="${#lists.size(attachments)}">0</span></button></li>
+          <li class="nav-item" th:if="${lead.convertedCustomer != null}"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-related" type="button" role="tab">Deals &amp; quotations</button></li>
+        </ul>
+        <div class="tab-content">
+          <div class="tab-pane fade show active" id="tab-timeline"><div th:replace="~{fragments/ui :: timeline(${timeline}, 'LEAD', ${lead.id})}"></div></div>
+          <div class="tab-pane fade" id="tab-tasks"><div th:replace="~{fragments/ui :: tasks(${tasks}, 'LEAD', ${lead.id})}"></div></div>
+          <div class="tab-pane fade" id="tab-docs"><div th:replace="~{fragments/ui :: attachments(${attachments}, 'LEAD', ${lead.id})}"></div></div>
+          <div class="tab-pane fade" id="tab-related" th:if="${lead.convertedCustomer != null}">
+            <h2 class="h6">Deals</h2>
+            <ul><li th:each="d : ${deals}"><a th:href="@{/deals/{id}(id=${d.id})}" th:text="${d.title}">Deal</a> - <span th:text="${d.stage}">Stage</span></li><li class="text-muted" th:if="${#lists.isEmpty(deals)}">No deals yet.</li></ul>
+            <h2 class="h6">Quotations</h2>
+            <ul><li th:each="q : ${quotations}"><a th:href="@{/quotations/{id}(id=${q.id})}" th:text="${q.displayNumber}">QT</a> - <span th:text="${q.status.label}">Draft</span></li><li class="text-muted" th:if="${#lists.isEmpty(quotations)}">No quotations yet.</li></ul>
+          </div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

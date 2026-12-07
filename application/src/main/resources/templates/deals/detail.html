@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(${deal.title}, 'deals', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <div><h1 th:text="${deal.title}">Deal</h1>
+      <div class="text-muted"><a th:href="@{/customers/{id}(id=${deal.customer.id})}" th:text="${deal.customer.customerName}">Customer</a>
+        <span class="badge sf-badge-primary" th:text="${deal.stage}">Stage</span>
+        <span class="badge sf-badge-danger" th:if="${deal.inactive}">Inactive</span></div></div>
+    <div class="sf-actions">
+      <a class="btn btn-outline-secondary" th:href="@{/deals}" data-back><i class="bi bi-arrow-left me-1"></i>Back</a>
+      <a class="btn btn-outline-secondary" th:href="@{/deals/{id}/edit(id=${deal.id})}"><i class="bi bi-pencil me-1"></i>Edit</a>
+      <a class="btn btn-outline-secondary" th:href="@{/quotations/new(dealId=${deal.id})}" th:if="${open}"><i class="bi bi-file-earmark-plus me-1"></i>New quotation</a>
+    </div>
+  </div>
+  <div class="alert alert-success d-flex flex-wrap align-items-center gap-2" th:if="${acceptedQuotation}">
+    <span><i class="bi bi-patch-check me-1"></i>A quotation for this deal was accepted. Confirm the win once the business has agreed the closure.</span>
+    <form class="ms-auto" th:each="s : ${stages}" th:if="${s.won}" th:action="@{/deals/{id}/stage(id=${deal.id})}" method="post">
+      <input type="hidden" name="stage" th:value="${s.name}"><button class="btn btn-primary btn-sm" type="submit">Mark as Won</button></form>
+  </div>
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="card mb-3"><div class="card-header">Deal details</div><div class="card-body"><dl class="sf-dl">
+        <dt>Amount</dt><dd><strong th:text="${@fmt.money(deal.amount)}">0</strong></dd>
+        <dt>Probability</dt><dd th:text="${deal.probability} + '%'">0%</dd>
+        <dt>Weighted value</dt><dd th:text="${@fmt.money(deal.weightedValue)}">0</dd>
+        <dt>Expected close</dt><dd><span th:text="${@fmt.date(deal.expectedCloseDate)}">-</span> <span class="sf-flag small" th:if="${deal.expectedCloseDate == null and open}">Missing - affects forecast</span></dd>
+        <dt>Owner</dt><dd th:text="${deal.owner.fullName}">-</dd>
+        <dt>Source</dt><dd th:text="${deal.source != null ? deal.source : '-'}">-</dd>
+        <dt>Linked lead</dt><dd><a th:if="${deal.lead != null}" th:href="@{/leads/{id}(id=${deal.lead.id})}" th:text="${deal.lead.leadName}">Lead</a><span th:if="${deal.lead == null}">-</span></dd>
+        <dt>Last activity</dt><dd th:text="${@fmt.dateTime(deal.lastActivityAt)}">-</dd>
+        <th:block th:unless="${open}">
+          <dt>Closed</dt><dd th:text="${@fmt.dateTime(deal.closedAt)}">-</dd>
+          <dt>Final value</dt><dd th:text="${deal.finalValue != null ? @fmt.money(deal.finalValue) : '-'}">-</dd>
+          <dt>Outcome</dt><dd th:text="${deal.outcomeReason != null ? deal.outcomeReason : '-'}">-</dd>
+        </th:block>
+        <dt>Notes</dt><dd style="white-space:pre-line" th:text="${deal.notes != null ? deal.notes : '-'}">-</dd>
+      </dl></div></div>
+      <div class="card mb-3" th:if="${open or canReopen}"><div class="card-header" th:text="${open ? 'Move stage' : 'Reopen deal'}">Move stage</div>
+        <form class="card-body" th:action="@{/deals/{id}/stage(id=${deal.id})}" method="post">
+          <div class="mb-2"><select class="form-select form-select-sm" name="stage" data-stage-select aria-label="Stage" required>
+            <option th:each="s : ${stages}" th:value="${s.name}" th:data-type="${s.stageType}" th:selected="${s.name == deal.stage}"
+                    th:text="${s.name + ' (' + s.defaultProbability + '%)'}">Stage</option></select></div>
+          <div class="mb-2 stage-lost-only d-none"><label class="form-label" for="reason">Why was it lost? *</label>
+            <input class="form-control form-control-sm" id="reason" name="reason" list="loss-reasons" maxlength="255">
+            <datalist id="loss-reasons"><option th:each="r : ${lossReasons}" th:value="${r.label}"></option></datalist></div>
+          <div class="mb-2 stage-won-only d-none"><label class="form-label" for="finalValue">Final value</label>
+            <input class="form-control form-control-sm" id="finalValue" name="finalValue" type="number" min="0" step="0.01" th:value="${deal.amount}"></div>
+          <button class="btn btn-primary btn-sm" type="submit">Update stage</button>
+          <div class="form-text">Probability follows the stage default. Stage changes are recorded with user and date.</div>
+        </form></div>
+      <div class="card mb-3" th:if="${me.managerOrAdmin}"><div class="card-header">Reassign owner</div>
+        <form class="card-body" th:action="@{/deals/{id}/assign(id=${deal.id})}" method="post">
+          <div class="mb-2"><select class="form-select form-select-sm" name="ownerId" aria-label="Owner" required>
+            <option th:each="u : ${owners}" th:value="${u.id}" th:text="${u.fullName}" th:selected="${u.id == deal.owner.id}">User</option></select></div>
+          <button class="btn btn-primary btn-sm" type="submit">Reassign</button></form></div>
+      <div class="card"><div class="card-header">Stage history</div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item small" th:each="h : ${stageHistory}"><span th:text="${h.fromStage != null ? h.fromStage : 'Created'}">A</span> &rarr; <strong th:text="${h.toStage}">B</strong>
+            <div class="text-muted"><span th:text="${h.changedBy != null ? h.changedBy.fullName : '-'}">u</span> &middot; <span th:text="${@fmt.dateTime(h.changedAt)}">d</span></div></li>
+        </ul></div>
+    </div>
+    <div class="col-lg-8"><div class="card"><div class="card-body">
+      <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-timeline" type="button" role="tab">Timeline</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-quotes" type="button" role="tab">Quotations <span class="badge sf-badge-secondary" th:text="${#lists.size(quotations)}">0</span></button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-tasks" type="button" role="tab">Tasks</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-docs" type="button" role="tab">Documents</button></li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="tab-timeline"><div th:replace="~{fragments/ui :: timeline(${timeline}, 'DEAL', ${deal.id})}"></div></div>
+        <div class="tab-pane fade" id="tab-quotes">
+          <div class="d-flex mb-2"><a class="btn btn-primary btn-sm ms-auto" th:if="${open}" th:href="@{/quotations/new(dealId=${deal.id})}"><i class="bi bi-plus-lg me-1"></i>New quotation</a></div>
+          <div th:if="${#lists.isEmpty(quotations)}" class="sf-empty"><i class="bi bi-file-earmark-text"></i>No quotations linked to this deal.</div>
+          <div class="table-responsive" th:unless="${#lists.isEmpty(quotations)}"><table class="table align-middle"><thead><tr><th>Number</th><th>Status</th><th class="sf-num">Total</th><th>Valid until</th></tr></thead><tbody>
+            <tr th:each="q : ${quotations}"><td><a th:href="@{/quotations/{id}(id=${q.id})}" th:text="${q.displayNumber}">QT</a></td><td><span th:replace="~{fragments/ui :: badge(${q.status})}"></span></td>
+              <td class="sf-num" th:text="${@fmt.money(q.grandTotal)}">0</td><td th:text="${@fmt.date(q.validUntil)}">-</td></tr></tbody></table></div>
+        </div>
+        <div class="tab-pane fade" id="tab-tasks"><div th:replace="~{fragments/ui :: tasks(${tasks}, 'DEAL', ${deal.id})}"></div></div>
+        <div class="tab-pane fade" id="tab-docs"><div th:replace="~{fragments/ui :: attachments(${attachments}, 'DEAL', ${deal.id})}"></div></div>
+      </div>
+    </div></div></div>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Workflow events', 'users', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1>Workflow event history</h1><span class="text-muted">Latest 100 automated events (troubleshooting). Each deduplication key is processed once.</span>
+    <div class="sf-actions"><a class="btn btn-outline-secondary" th:href="@{/admin/users}"><i class="bi bi-arrow-left me-1"></i>Users</a></div></div>
+  <div class="sf-table-wrap"><div class="table-responsive"><table class="table table-sm align-middle">
+    <thead><tr><th>When</th><th>Event</th><th>Record</th><th>Status</th><th>Details</th><th>Deduplication key</th></tr></thead>
+    <tbody>
+      <tr th:each="e : ${events}"><td class="text-nowrap" th:text="${@fmt.dateTime(e.eventTime)}">d</td><td><code th:text="${e.eventType}">EVENT</code></td>
+        <td><a th:if="${e.relatedEntityType != null}" th:href="@{${e.relatedEntityType.url(e.relatedEntityId)}}" th:text="${e.relatedEntityType.label} + ' #' + ${e.relatedEntityId}">Task #1</a></td>
+        <td><span class="badge sf-badge-success" th:text="${e.processingStatus}">PROCESSED</span></td><td th:text="${e.details}">details</td><td class="small text-muted" th:text="${e.deduplicationKey}">key</td></tr>
+      <tr th:if="${#lists.isEmpty(events)}"><td colspan="6"><div class="sf-empty"><i class="bi bi-diagram-3"></i>No workflow events yet. They appear when reminders or assignments fire.</div></td></tr>
+    </tbody></table></div></div>
+</main>
+</body>
+</html>

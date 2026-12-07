@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Calendar', 'calendar', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <h1>Calendar</h1>
+    <div class="sf-actions">
+      <div class="btn-group" role="group" aria-label="View"><a class="btn btn-outline-secondary" th:href="@{/tasks}"><i class="bi bi-list-check me-1"></i>List</a><a class="btn btn-dark" th:href="@{/tasks/calendar}"><i class="bi bi-calendar3 me-1"></i>Calendar</a></div>
+      <a class="btn btn-primary" th:href="@{/tasks/new}"><i class="bi bi-plus-lg me-1"></i>New activity</a>
+    </div>
+  </div>
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <button class="btn btn-outline-secondary btn-sm" id="cal-prev" type="button" aria-label="Previous month"><i class="bi bi-chevron-left"></i></button>
+    <button class="btn btn-outline-secondary btn-sm" id="cal-today" type="button">Today</button>
+    <button class="btn btn-outline-secondary btn-sm" id="cal-next" type="button" aria-label="Next month"><i class="bi bi-chevron-right"></i></button>
+    <h2 class="h5 mb-0 ms-2" id="cal-title">Month</h2>
+    <span class="ms-auto small text-muted"><span class="badge sf-badge-primary">Scheduled</span> <span class="badge sf-badge-danger">Overdue</span> <span class="badge sf-badge-success">Completed</span></span>
+  </div>
+  <div class="sf-cal" id="sf-calendar" th:attr="data-url=@{/tasks/calendar/events}" aria-live="polite"></div>
+</main>
+</body>
+</html>

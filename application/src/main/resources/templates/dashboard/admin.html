@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Dashboard', 'dashboard', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <div><h1>Admin dashboard</h1><div class="text-muted">System-wide overview for <span th:text="${me.fullName}">Admin</span></div></div>
+    <div class="sf-actions">
+      <a class="btn btn-primary" th:href="@{/admin/users/new}"><i class="bi bi-person-plus me-1"></i>New user</a>
+      <a class="btn btn-outline-secondary" th:href="@{/reports}"><i class="bi bi-bar-chart-line me-1"></i>Reports</a>
+      <a class="btn btn-outline-secondary" th:href="@{/admin/settings}"><i class="bi bi-sliders me-1"></i>Settings</a>
+    </div>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('person-gear','Users (active / total)', ${activeUsers + ' / ' + totalUsers}, false)}"></div></div>
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('person-plus','Total leads', ${totalLeads}, false)}"></div></div>
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('people','Customers', ${totalCustomers}, false)}"></div></div>
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('kanban','Deals', ${totalDeals}, false)}"></div></div>
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('funnel','Open pipeline value', ${@fmt.moneyShort(pipelineValue)}, false)}"></div></div>
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('graph-up-arrow','Weighted pipeline (estimate)', ${@fmt.moneyShort(weightedValue)}, false)}"></div></div>
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('currency-rupee','Closed revenue (actual)', ${@fmt.moneyShort(closedRevenue)}, true)}"></div></div>
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('arrow-repeat','Lead conversion', ${conversionPct + '%'}, true)}"></div></div>
+  </div>
+  <div class="alert alert-warning py-2" th:if="${unassignedLeads > 0}"><i class="bi bi-exclamation-circle me-1"></i><span th:text="${unassignedLeads}">0</span> lead(s) are unassigned. <a th:href="@{/leads}">Open leads</a> to assign them.</div>
+  <div class="row g-3 mb-3">
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">Open pipeline by stage</div><div class="card-body"><div class="sf-chart"><canvas aria-label="Open pipeline by stage" th:attr="data-chart=${@json.write(chartPipeline)}"></canvas></div></div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">Leads by status</div><div class="card-body"><div class="sf-chart"><canvas aria-label="Leads by status" th:attr="data-chart=${@json.write(chartLeads)}"></canvas></div></div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">Closed revenue, last 6 months</div><div class="card-body"><div class="sf-chart"><canvas aria-label="Closed revenue by month" th:attr="data-chart=${@json.write(chartRevenue)}"></canvas></div></div></div></div>
+  </div>
+  <div class="row g-3">
+    <div class="col-xl-8">
+      <div class="card"><div class="card-header">Team performance <span class="small fw-normal text-muted">(all time)</span><a class="sf-actions btn btn-outline-secondary btn-sm" th:href="@{/reports/team}">Full report</a></div>
+        <div class="table-responsive"><table class="table align-middle">
+          <thead><tr><th>Member</th><th class="sf-num">Leads</th><th class="sf-num">Converted</th><th class="sf-num">Deals won</th><th class="sf-num">Revenue</th><th class="sf-num">Open deals</th><th class="sf-num">Overdue</th></tr></thead>
+          <tbody>
+            <tr th:each="p : ${performance}"><td th:text="${p.name}">Name</td><td class="sf-num" th:text="${p.leads}">0</td><td class="sf-num" th:text="${p.converted}">0</td><td class="sf-num" th:text="${p.won}">0</td>
+              <td class="sf-num" th:text="${@fmt.moneyShort(p.revenue)}">0</td><td class="sf-num" th:text="${p.open_deals}">0</td><td class="sf-num"><span th:classappend="${p.overdue_tasks > 0} ? 'sf-flag'" th:text="${p.overdue_tasks}">0</span></td></tr>
+            <tr th:if="${#lists.isEmpty(performance)}"><td colspan="7" class="sf-empty">No team members yet.</td></tr>
+          </tbody></table></div></div>
+      <div class="row g-3 mt-0 mt-xl-1">
+        <div class="col-sm-6"><div th:replace="~{fragments/ui :: kpi('trophy','Deals won', ${won}, false)}"></div></div>
+        <div class="col-sm-6"><div th:replace="~{fragments/ui :: kpi('x-circle','Deals lost', ${lost}, false)}"></div></div>
+      </div>
+    </div>
+    <div class="col-xl-4">
+      <div class="card h-100"><div class="card-header">Recent activity<a class="sf-actions btn btn-outline-secondary btn-sm" th:href="@{/audit}">Audit log</a></div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item" th:each="a : ${recentActivity}">
+            <div th:text="${a.summary}">Summary</div>
+            <div class="small text-muted"><span th:text="${a.actor != null ? a.actor.fullName : 'System'}">user</span> &middot; <span th:text="${@fmt.ago(a.createdAt)}">now</span></div>
+          </li>
+          <li class="list-group-item text-muted" th:if="${#lists.isEmpty(recentActivity)}">No activity recorded yet.</li>
+        </ul></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

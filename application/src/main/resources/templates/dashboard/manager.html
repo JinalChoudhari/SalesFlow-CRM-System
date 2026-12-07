@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Dashboard', 'dashboard', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <div><h1>Team dashboard</h1><div class="text-muted">Your team's pipeline, targets and workload</div></div>
+    <div class="sf-actions">
+      <a class="btn btn-primary" th:href="@{/leads/new}"><i class="bi bi-plus-lg me-1"></i>New lead</a>
+      <a class="btn btn-outline-secondary" th:href="@{/deals/board}"><i class="bi bi-kanban me-1"></i>Pipeline board</a>
+      <a class="btn btn-outline-secondary" th:href="@{/team/targets}"><i class="bi bi-bullseye me-1"></i>Targets</a>
+    </div>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('person-plus','Team leads', ${totalLeads}, false)}"></div></div>
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('funnel','Open pipeline', ${@fmt.moneyShort(pipelineValue)}, false)}"></div></div>
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('graph-up-arrow','Forecast this quarter (weighted)', ${@fmt.moneyShort(forecast.weighted())}, true)}"></div></div>
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('exclamation-triangle','Overdue follow-ups', ${#lists.size(overdueTasks)}, false)}"></div></div>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">This month: target vs achieved</div><div class="card-body">
+      <div class="d-flex justify-content-between"><span class="text-muted">Achieved</span><strong th:text="${@fmt.money(monthAchieved)}">0</strong></div>
+      <div class="d-flex justify-content-between"><span class="text-muted">Target</span><strong th:text="${monthTarget.signum() == 0 ? 'Not set' : @fmt.money(monthTarget)}">0</strong></div>
+      <div class="progress my-3" role="progressbar" aria-label="Target achieved"><div class="progress-bar" th:style="'width:' + ${monthPct.doubleValue() > 100 ? 100 : monthPct} + '%'"></div></div>
+      <div class="text-muted small"><span th:text="${monthPct}">0</span>% of target &middot; actual closed revenue only (not forecast)</div>
+      <div class="sf-chart mt-3" style="height:180px"><canvas aria-label="Target, achieved and forecast" th:attr="data-chart=${@json.write(chartTarget)}"></canvas></div>
+    </div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">Pipeline value by stage</div><div class="card-body"><div class="sf-chart"><canvas aria-label="Pipeline value by stage" th:attr="data-chart=${@json.write(chartPipeline)}"></canvas></div></div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">Team leads by status</div><div class="card-body"><div class="sf-chart"><canvas aria-label="Leads by status" th:attr="data-chart=${@json.write(chartLeads)}"></canvas></div>
+      <table class="table table-sm mt-2"><tbody>
+        <tr th:each="r : ${leadsByStatus}"><td th:text="${r.k}">NEW</td><td class="sf-num" th:text="${r.n}">0</td></tr></tbody></table>
+      <div class="small text-muted mt-2">By priority:
+        <span th:each="r : ${leadsByPriority}" class="me-2"><strong th:text="${r.n}">0</strong> <span th:text="${r.k}">HIGH</span></span></div>
+    </div></div></div>
+  </div>
+  <div class="card mb-3"><div class="card-header">Executive-wise performance &amp; workload <span class="small fw-normal text-muted">(revenue &amp; conversion: this month)</span><a class="sf-actions btn btn-outline-secondary btn-sm" th:href="@{/team}">Team page</a></div>
+    <div class="table-responsive"><table class="table align-middle">
+      <thead><tr><th>Member</th><th class="sf-num">Open leads</th><th class="sf-num">Open deals</th><th class="sf-num">Pipeline</th><th class="sf-num">Pending tasks</th><th class="sf-num">Overdue</th><th class="sf-num">Won</th><th class="sf-num">Revenue</th></tr></thead>
+      <tbody>
+        <tr th:each="p : ${performance}"><td><a th:href="@{/leads(owner=${p.id})}" th:text="${p.name}">Name</a></td><td class="sf-num" th:text="${p.open_leads}">0</td><td class="sf-num" th:text="${p.open_deals}">0</td>
+          <td class="sf-num" th:text="${@fmt.moneyShort(p.open_value)}">0</td><td class="sf-num" th:text="${p.pending_tasks}">0</td>
+          <td class="sf-num"><span th:classappend="${p.overdue_tasks > 0} ? 'sf-flag'" th:text="${p.overdue_tasks}">0</span></td><td class="sf-num" th:text="${p.won}">0</td><td class="sf-num" th:text="${@fmt.moneyShort(p.revenue)}">0</td></tr>
+        <tr th:if="${#lists.isEmpty(performance)}"><td colspan="8" class="sf-empty">No team members yet.</td></tr>
+      </tbody></table></div></div>
+  <div class="row g-3">
+    <div class="col-xl-6"><div class="card h-100"><div class="card-header">Overdue follow-ups</div><div th:replace="~{fragments/ui :: taskRows(${overdueTasks}, 'Nothing overdue. Great work!')}"></div></div></div>
+    <div class="col-xl-6"><div class="card h-100"><div class="card-header">Inactive deals</div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex gap-2" th:each="d : ${inactiveDeals}">
+          <div class="me-auto"><a class="fw-semibold" th:href="@{/deals/{id}(id=${d.id})}" th:text="${d.title}">Deal</a><div class="small text-muted"><span th:text="${d.owner.fullName}">owner</span> &middot; <span th:text="${d.stage}">stage</span> &middot; last activity <span th:text="${@fmt.ago(d.lastActivityAt)}">x</span></div></div>
+          <strong th:text="${@fmt.moneyShort(d.amount)}">0</strong></li>
+        <li class="list-group-item text-muted" th:if="${#lists.isEmpty(inactiveDeals)}">No inactive deals.</li>
+      </ul></div></div>
+    <div class="col-xl-6"><div class="card h-100"><div class="card-header">Unassigned leads &amp; quick assignment</div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item" th:each="l : ${unassignedLeads}">
+          <form class="d-flex gap-2 align-items-center" th:action="@{/leads/{id}/assign(id=${l.id})}" method="post">
+            <a class="me-auto fw-semibold" th:href="@{/leads/{id}(id=${l.id})}" th:text="${l.leadName}">Lead</a>
+            <select class="form-select form-select-sm w-auto" name="ownerId" aria-label="Assign to" required><option value="">Assign to...</option><option th:each="u : ${assignable}" th:value="${u.id}" th:text="${u.fullName}">User</option></select>
+            <button class="btn btn-primary btn-sm" type="submit">Assign</button>
+          </form></li>
+        <li class="list-group-item text-muted" th:if="${#lists.isEmpty(unassignedLeads)}">Every lead has an owner.</li>
+      </ul></div></div>
+    <div class="col-xl-6"><div class="card h-100"><div class="card-header">Recent team activity</div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item" th:each="c : ${recentActivity}"><div><span class="badge sf-badge-secondary" th:text="${c.communicationType.label}">Call</span> <span th:text="${c.subject}">subject</span></div>
+          <div class="small text-muted"><a th:href="@{${c.relatedEntityType.url(c.relatedEntityId)}}" th:text="${c.relatedEntityType.label} + ' #' + ${c.relatedEntityId}">Lead #1</a> &middot; <span th:text="${c.createdBy != null ? c.createdBy.fullName : ''}">user</span> &middot; <span th:text="${@fmt.ago(c.createdAt)}">now</span></div></li>
+        <li class="list-group-item text-muted" th:if="${#lists.isEmpty(recentActivity)}">No interactions logged yet.</li>
+      </ul></div></div>
+  </div>
+</main>
+</body>
+</html>

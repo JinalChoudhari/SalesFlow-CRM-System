@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Import', 'import', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1>Import leads &amp; customers</h1><span class="text-muted">Excel (.xlsx) or CSV. You will see a preview and validation summary before anything is saved.</span></div>
+  <div class="row g-3">
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header">1. Choose a file</div>
+      <form class="card-body" th:action="@{/import/preview}" method="post" enctype="multipart/form-data">
+        <div class="mb-3"><label class="form-label" for="type">What are you importing?</label>
+          <select class="form-select" id="type" name="type" required><option value="LEAD">Leads</option><option value="CUSTOMER">Customers</option></select></div>
+        <div class="mb-3"><label class="form-label" for="file">File (.xlsx or .csv)</label><input class="form-control" type="file" id="file" name="file" accept=".csv,.xlsx" required></div>
+        <button class="btn btn-primary" type="submit"><i class="bi bi-eye me-1"></i>Validate &amp; preview</button>
+        <ul class="small text-muted mt-3 mb-0"><li>Required headers must match the template exactly.</li><li>Rows are validated for formats, allowed values and duplicates.</li><li>Cells that start with <code>=</code> (formulas) are rejected.</li><li>The import runs as one transaction: if saving fails, nothing is kept.</li></ul>
+      </form></div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header">Templates with required column names</div><div class="card-body">
+      <p class="mb-2"><strong>Leads</strong> - <code>lead_name</code> is required; optional: company, email, phone, source, industry, location, requirement, budget, priority (High/Medium/Low), owner_email.</p>
+      <p><a class="btn btn-outline-secondary btn-sm" th:href="@{/import/template(type='lead', format='csv')}">Lead template (CSV)</a>
+         <a class="btn btn-outline-secondary btn-sm" th:href="@{/import/template(type='lead', format='xlsx')}">Lead template (Excel)</a></p>
+      <p class="mb-2"><strong>Customers</strong> - <code>customer_name</code> is required; optional: company, email, phone, industry, address, status (New/Active/Regular/High_Value/Inactive), owner_email.</p>
+      <p class="mb-0"><a class="btn btn-outline-secondary btn-sm" th:href="@{/import/template(type='customer', format='csv')}">Customer template (CSV)</a>
+         <a class="btn btn-outline-secondary btn-sm" th:href="@{/import/template(type='customer', format='xlsx')}">Customer template (Excel)</a></p>
+    </div></div></div>
+  </div>
+</main>
+</body>
+</html>

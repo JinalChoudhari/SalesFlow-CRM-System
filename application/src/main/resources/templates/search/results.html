@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Search', 'search', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1>Search</h1></div>
+  <form class="sf-filter d-flex gap-2" th:action="@{/search}" method="get" role="search">
+    <input class="form-control" type="search" name="q" th:value="${q}" minlength="2" placeholder="Search leads, customers and deals you can access" aria-label="Search" autofocus>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i>Search</button></form>
+  <div class="alert alert-light border" th:if="${searched == null}">Enter at least two characters.</div>
+  <div class="row g-3" th:if="${searched != null}">
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">Leads <span class="badge sf-badge-secondary" th:text="${leads.totalElements}">0</span><a class="sf-actions small" th:href="@{/leads(q=${q})}">View all</a></div>
+      <ul class="list-group list-group-flush"><li class="list-group-item" th:each="l : ${leads.content}"><a class="fw-semibold" th:href="@{/leads/{id}(id=${l.id})}" th:text="${l.leadName}">Lead</a>
+        <div class="small text-muted"><span th:text="${l.company}">Co</span> &middot; <span th:text="${l.status.label}">New</span></div></li>
+        <li class="list-group-item text-muted" th:if="${leads.empty}">No leads found.</li></ul></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">Customers <span class="badge sf-badge-secondary" th:text="${customers.totalElements}">0</span><a class="sf-actions small" th:href="@{/customers(q=${q})}">View all</a></div>
+      <ul class="list-group list-group-flush"><li class="list-group-item" th:each="c : ${customers.content}"><a class="fw-semibold" th:href="@{/customers/{id}(id=${c.id})}" th:text="${c.customerName}">Customer</a>
+        <div class="small text-muted"><span th:text="${c.company}">Co</span> &middot; <span th:text="${c.status.label}">Active</span></div></li>
+        <li class="list-group-item text-muted" th:if="${customers.empty}">No customers found.</li></ul></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">Deals <span class="badge sf-badge-secondary" th:text="${deals.totalElements}">0</span><a class="sf-actions small" th:href="@{/deals(q=${q})}">View all</a></div>
+      <ul class="list-group list-group-flush"><li class="list-group-item" th:each="d : ${deals.content}"><a class="fw-semibold" th:href="@{/deals/{id}(id=${d.id})}" th:text="${d.title}">Deal</a>
+        <div class="small text-muted"><span th:text="${d.customer.customerName}">Customer</span> &middot; <span th:text="${d.stage}">Stage</span></div></li>
+        <li class="list-group-item text-muted" th:if="${deals.empty}">No deals found.</li></ul></div></div>
+  </div>
+</main>
+</body>
+</html>

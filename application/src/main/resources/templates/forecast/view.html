@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Forecast', 'forecast', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <div><h1>Sales forecast</h1><div class="text-muted">Rule-based estimate, not a guarantee of revenue</div></div>
+    <div class="sf-actions">
+      <div class="dropdown">
+        <button class="btn btn-primary" data-bs-toggle="dropdown" type="button"><i class="bi bi-download me-1"></i>Export summary</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" th:href="@{/reports/forecast/export(format='csv', from=${from}, to=${to})}">CSV</a></li>
+          <li><a class="dropdown-item" th:href="@{/reports/forecast/export(format='xlsx', from=${from}, to=${to})}">Excel</a></li>
+          <li><a class="dropdown-item" th:href="@{/reports/forecast/export(format='pdf', from=${from}, to=${to})}">PDF</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <form class="sf-filter row g-2 align-items-end" th:action="@{/forecast}" method="get">
+    <div class="col-12 col-md-auto btn-group" role="group" aria-label="Quick periods">
+      <a class="btn btn-outline-secondary btn-sm" th:href="@{/forecast(period='month')}">This month</a>
+      <a class="btn btn-outline-secondary btn-sm" th:href="@{/forecast(period='nextmonth')}">Next month</a>
+      <a class="btn btn-outline-secondary btn-sm" th:href="@{/forecast(period='quarter')}">This quarter</a></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="from">From</label><input class="form-control form-control-sm" type="date" id="from" name="from" th:value="${from}"></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="to">To</label><input class="form-control form-control-sm" type="date" id="to" name="to" th:value="${to}"></div>
+    <div class="col-auto"><button class="btn btn-primary btn-sm" type="submit">Apply range</button></div>
+    <div class="col-auto small text-muted">Showing <strong th:text="${@fmt.date(from)}">from</strong> to <strong th:text="${@fmt.date(to)}">to</strong></div>
+  </form>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-xl"><div th:replace="~{fragments/ui :: kpi('funnel','Open pipeline', ${@fmt.moneyShort(fc.openPipeline())}, false)}"></div></div>
+    <div class="col-6 col-xl"><div th:replace="~{fragments/ui :: kpi('graph-up-arrow','Weighted forecast (estimate)', ${@fmt.moneyShort(fc.weighted())}, true)}"></div></div>
+    <div class="col-6 col-xl"><div th:replace="~{fragments/ui :: kpi('currency-rupee','Won revenue (actual)', ${@fmt.moneyShort(fc.won())}, false)}"></div></div>
+    <div class="col-6 col-xl"><div th:replace="~{fragments/ui :: kpi('bullseye','Target', ${fc.target().signum() == 0 ? 'Not set' : @fmt.moneyShort(fc.target())}, false)}"></div></div>
+    <div class="col-12 col-xl"><div th:replace="~{fragments/ui :: kpi('rulers','Target gap (target - won)', ${fc.target().signum() == 0 ? '-' : @fmt.moneyShort(fc.targetGap())}, false)}"></div></div>
+  </div>
+  <div class="alert alert-light border small" role="note">
+    <strong>How this is calculated.</strong> <span th:text="${method}">method</span>
+    <div class="mt-1" th:if="${fc.target().signum() != 0}">Gap still uncovered after the weighted forecast: <strong th:text="${@fmt.money(fc.gapAfterForecast())}">0</strong>. Weighted pipeline is an estimate and is never counted as revenue.</div>
+    <div class="mt-1 text-muted">Last refreshed <span th:text="${@fmt.dateTime(fc.generatedAt())}">now</span> &middot; <span th:text="${fc.dealCount()}">0</span> open deal(s) in the period.</div>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header">Open pipeline vs weighted forecast by month</div><div class="card-body">
+      <div th:if="${#lists.isEmpty(fc.byMonth())}" class="sf-empty"><i class="bi bi-inbox"></i>No open deals close in this period.</div>
+      <div class="sf-chart" th:unless="${#lists.isEmpty(fc.byMonth())}"><canvas aria-label="Pipeline and forecast by month" th:attr="data-chart=${@json.write(fc.chart())}"></canvas></div></div></div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header">By stage</div>
+      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Stage</th><th class="sf-num">Deals</th><th class="sf-num">Open pipeline</th><th class="sf-num">Weighted</th></tr></thead><tbody>
+        <tr th:each="r : ${fc.byStage()}"><td th:text="${r.k}">Stage</td><td class="sf-num" th:text="${r.n}">0</td><td class="sf-num" th:text="${@fmt.money(r.amount)}">0</td><td class="sf-num" th:text="${@fmt.money(r.weighted)}">0</td></tr>
+        <tr th:if="${#lists.isEmpty(fc.byStage())}"><td colspan="4" class="text-muted">No open deals in this period.</td></tr></tbody></table></div></div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header">By executive</div>
+      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Executive</th><th class="sf-num">Deals</th><th class="sf-num">Open pipeline</th><th class="sf-num">Weighted</th></tr></thead><tbody>
+        <tr th:each="r : ${fc.byOwner()}"><td th:text="${r.k}">Name</td><td class="sf-num" th:text="${r.n}">0</td><td class="sf-num" th:text="${@fmt.money(r.amount)}">0</td><td class="sf-num" th:text="${@fmt.money(r.weighted)}">0</td></tr>
+        <tr th:if="${#lists.isEmpty(fc.byOwner())}"><td colspan="4" class="text-muted">No data.</td></tr></tbody></table></div></div></div>
+    <div class="col-lg-6"><div class="card h-100"><div class="card-header">By team (manager)</div>
+      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Team</th><th class="sf-num">Deals</th><th class="sf-num">Open pipeline</th><th class="sf-num">Weighted</th></tr></thead><tbody>
+        <tr th:each="r : ${fc.byTeam()}"><td th:text="${r.k}">Team</td><td class="sf-num" th:text="${r.n}">0</td><td class="sf-num" th:text="${@fmt.money(r.amount)}">0</td><td class="sf-num" th:text="${@fmt.money(r.weighted)}">0</td></tr>
+        <tr th:if="${#lists.isEmpty(fc.byTeam())}"><td colspan="4" class="text-muted">No data.</td></tr></tbody></table></div></div></div>
+  </div>
+  <div class="card"><div class="card-header"><i class="bi bi-clipboard-check"></i>Forecast quality</div><div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-4"><div class="sf-panel h-100"><div class="fw-semibold">Open deals without a close date</div>
+        <div class="fs-4 sf-serif" th:text="${fc.undatedCount()}">0</div><div class="small text-muted">worth <span th:text="${@fmt.money(fc.undatedAmount())}">0</span> - excluded from every period until a date is set.</div></div></div>
+      <div class="col-md-4"><div class="sf-panel h-100"><div class="fw-semibold">Open deals with a close date before this period</div>
+        <div class="fs-4 sf-serif" th:text="${fc.pastDueCount()}">0</div><div class="small text-muted">worth <span th:text="${@fmt.money(fc.pastDueAmount())}">0</span> - update their dates or close them.</div></div></div>
+      <div class="col-md-4"><div class="sf-panel h-100"><div class="fw-semibold">Stale deals (flagged inactive)</div>
+        <div class="fs-4 sf-serif" th:text="${#lists.size(fc.staleDeals())}">0</div><div class="small text-muted">no recent activity, so their probability may be optimistic.</div></div></div>
+    </div>
+    <div class="row g-3 mt-1">
+      <div class="col-md-6" th:if="${!#lists.isEmpty(fc.undatedDeals())}"><h2 class="h6">Missing close date</h2>
+        <ul class="mb-0"><li th:each="d : ${fc.undatedDeals()}"><a th:href="@{/deals/{id}(id=${d.id})}" th:text="${d.title}">Deal</a> <span class="text-muted" th:text="'- ' + ${d.owner.fullName}">owner</span></li></ul></div>
+      <div class="col-md-6" th:if="${!#lists.isEmpty(fc.staleDeals())}"><h2 class="h6">Stale deals</h2>
+        <ul class="mb-0"><li th:each="d : ${fc.staleDeals()}"><a th:href="@{/deals/{id}(id=${d.id})}" th:text="${d.title}">Deal</a> <span class="text-muted" th:text="'- ' + ${d.owner.fullName}">owner</span></li></ul></div>
+    </div>
+  </div></div>
+</main>
+</body>
+</html>

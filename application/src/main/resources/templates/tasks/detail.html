@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(${task.title}, 'tasks', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <div><h1 th:text="${task.title}">Task</h1><div><span th:replace="~{fragments/ui :: badge(${task.status})}"></span> <span th:replace="~{fragments/ui :: badge(${task.priority})}"></span>
+      <span class="sf-flag" th:if="${task.overdue}">Overdue</span></div></div>
+    <div class="sf-actions">
+      <a class="btn btn-outline-secondary" th:href="@{/tasks}" data-back><i class="bi bi-arrow-left me-1"></i>Back</a>
+      <a class="btn btn-outline-secondary" th:if="${task.status.open}" th:href="@{/tasks/{id}/edit(id=${task.id})}"><i class="bi bi-pencil me-1"></i>Edit</a>
+    </div>
+  </div>
+  <div class="row g-3">
+    <div class="col-lg-6"><div class="card"><div class="card-header">Details</div><div class="card-body"><dl class="sf-dl">
+      <dt>Type</dt><dd th:text="${task.activityType}">Call</dd>
+      <dt>Due</dt><dd th:text="${@fmt.dateTime(task.dueAt)}">-</dd>
+      <dt>Assigned to</dt><dd th:text="${task.assignedTo.fullName}">-</dd>
+      <dt>Created by</dt><dd th:text="${task.createdBy != null ? task.createdBy.fullName : 'System'}">-</dd>
+      <dt>Related to</dt><dd><a th:if="${relatedUrl != null}" th:href="@{${relatedUrl}}" th:text="${relatedLabel != null ? relatedLabel : 'Open record'}">Lead</a><span th:if="${relatedUrl == null}">-</span></dd>
+      <dt>Description</dt><dd style="white-space:pre-line" th:text="${task.description != null ? task.description : '-'}">-</dd>
+      <th:block th:if="${task.status.name() == 'COMPLETED'}"><dt>Completed</dt><dd th:text="${@fmt.dateTime(task.completedAt)}">-</dd><dt>Outcome</dt><dd style="white-space:pre-line" th:text="${task.outcome != null ? task.outcome : '-'}">-</dd></th:block>
+    </dl></div></div></div>
+    <div class="col-lg-6" th:if="${task.status.open}">
+      <div class="card mb-3"><div class="card-header">Mark complete</div>
+        <form class="card-body" th:action="@{/tasks/{id}/complete(id=${task.id})}" method="post">
+          <label class="form-label" for="outcome">Outcome / notes</label>
+          <textarea class="form-control mb-2" id="outcome" name="outcome" rows="3" maxlength="5000" placeholder="What was the result? It is added to the record's timeline."></textarea>
+          <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Complete activity</button></form></div>
+      <div class="card"><div class="card-header">Change status</div>
+        <form class="card-body d-flex gap-2" th:action="@{/tasks/{id}/status(id=${task.id})}" method="post">
+          <select class="form-select form-select-sm" name="status" aria-label="Status"><option value="PENDING" th:selected="${task.status.name() == 'PENDING'}">Pending</option><option value="IN_PROGRESS" th:selected="${task.status.name() == 'IN_PROGRESS'}">In progress</option><option value="CANCELLED">Cancelled</option></select>
+          <button class="btn btn-outline-primary btn-sm" type="submit">Update</button></form></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

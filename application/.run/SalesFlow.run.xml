@@ -1,0 +1,15 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="SalesFlow" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <envs>
+      <env name="DB_PASSWORD" value="jinalchoudhary1210" />
+      <env name="DB_USERNAME" value="root" />
+      <env name="DB_NAME" value="salesflow" />
+      <env name="SERVER_PORT" value="8081" />
+    </envs>
+    <module name="salesflow" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.salesflow.SalesFlowApplication" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

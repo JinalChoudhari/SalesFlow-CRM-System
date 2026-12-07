@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(${editing ? 'Edit lead' : 'New lead'}, 'leads', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1 th:text="${editing ? 'Edit lead' : 'New lead'}">New lead</h1></div>
+  <form class="card" th:object="${form}" th:action="${editing} ? @{/leads/{id}/edit(id=${lead.id})} : @{/leads/new}" method="post" novalidate>
+    <div class="card-body">
+      <div th:replace="~{fragments/forms :: globalErrors}"></div>
+      <div th:if="${matches != null}">
+        <div th:replace="~{fragments/ui :: duplicateWarning(${matches})}"></div>
+        <div class="text-danger small mb-3" th:if="${#fields.hasErrors('duplicateReason')}" th:errors="*{duplicateReason}">error</div>
+      </div>
+      <div class="row">
+        <div class="col-md-6"><div th:replace="~{fragments/forms :: input('Lead name *','leadName','text')}"></div></div>
+        <div class="col-md-6"><div th:replace="~{fragments/forms :: input('Organization','company','text')}"></div></div>
+        <div class="col-md-6"><div th:replace="~{fragments/forms :: input('Email','email','email')}"></div></div>
+        <div class="col-md-6"><div th:replace="~{fragments/forms :: input('Phone','phone','text')}"></div></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="sourceId">Source</label>
+          <select class="form-select" th:field="*{sourceId}"><option value="">-</option><option th:each="s : ${sources}" th:value="${s.id}" th:text="${s.sourceName}">Web</option></select></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="industry">Industry</label>
+          <select class="form-select" th:field="*{industry}"><option value="">-</option><option th:each="i : ${industries}" th:value="${i.label}" th:text="${i.label}">IT</option></select></div>
+        <div class="col-md-4"><div th:replace="~{fragments/forms :: input('Location','location','text')}"></div></div>
+        <div class="col-md-4"><div th:replace="~{fragments/forms :: input('Estimated budget','budget','number')}"></div></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="priority">Priority</label>
+          <select class="form-select" th:field="*{priority}"><option th:each="p : ${priorities}" th:value="${p.name()}" th:text="${p.label}">High</option></select></div>
+        <div class="col-md-4 mb-3" th:unless="${editing}"><label class="form-label" for="ownerId">Owner</label>
+          <select class="form-select" th:field="*{ownerId}"><option value="" th:if="${me.managerOrAdmin}">Unassigned</option><option th:each="u : ${owners}" th:value="${u.id}" th:text="${u.fullName}">User</option></select>
+          <div class="form-text">Assigning creates a follow-up task and notifies the owner.</div></div>
+      </div>
+      <div th:replace="~{fragments/forms :: area('Requirement','requirement',3)}"></div>
+      <div th:replace="~{fragments/forms :: area('Notes','notes',3)}"></div>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i>Save lead</button>
+      <a class="btn btn-outline-secondary" th:href="${editing} ? @{/leads/{id}(id=${lead.id})} : @{/leads}">Cancel</a>
+    </div>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(${editing ? 'Edit activity' : 'New activity'}, 'tasks', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1 th:text="${editing ? 'Edit activity' : 'Schedule activity'}">Schedule activity</h1></div>
+  <form class="card" style="max-width:820px" th:object="${form}" th:action="${editing} ? @{/tasks/{id}/edit(id=${task.id})} : @{/tasks/new}" method="post" novalidate>
+    <div class="card-body">
+      <div th:replace="~{fragments/forms :: globalErrors}"></div>
+      <input type="hidden" th:field="*{relatedEntityType}"><input type="hidden" th:field="*{relatedEntityId}">
+      <div class="alert alert-light border" th:if="${relatedLabel != null}"><i class="bi bi-link-45deg me-1"></i>Linked to <strong th:text="${relatedLabel}">Lead: Name</strong></div>
+      <div class="row">
+        <div class="col-12"><div th:replace="~{fragments/forms :: input('Title *','title','text')}"></div></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="activityType">Activity type *</label>
+          <select class="form-select" th:field="*{activityType}" th:errorclass="is-invalid"><option value="">Choose...</option><option th:each="t : ${types}" th:value="${t.label}" th:text="${t.label}">Call</option></select>
+          <div class="invalid-feedback" th:errors="*{activityType}">error</div></div>
+        <div class="col-md-4"><div th:replace="~{fragments/forms :: input('Due date and time *','dueAt','datetime-local')}"></div></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="priority">Priority</label>
+          <select class="form-select" th:field="*{priority}"><option th:each="p : ${priorities}" th:value="${p.name()}" th:text="${p.label}">High</option></select></div>
+        <div class="col-md-6 mb-3"><label class="form-label" for="assignedToId">Assigned to</label>
+          <select class="form-select" th:field="*{assignedToId}"><option th:each="u : ${owners}" th:value="${u.id}" th:text="${u.fullName}">User</option></select></div>
+        <div class="col-md-6 mb-3" th:if="${editing}"><label class="form-label" for="status">Status</label>
+          <select class="form-select" th:field="*{status}"><option value="PENDING">Pending</option><option value="IN_PROGRESS">In progress</option></select></div>
+      </div>
+      <div th:replace="~{fragments/forms :: area('Description','description',3)}"></div>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i>Save</button>
+      <a class="btn btn-outline-secondary" th:href="${editing} ? @{/tasks/{id}(id=${task.id})} : @{/tasks}">Cancel</a>
+    </div>
+  </form>
+</main>
+</body>
+</html>

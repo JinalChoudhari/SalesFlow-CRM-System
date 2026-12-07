@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Import preview', 'import', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1>Import preview</h1><span class="text-muted"><span th:text="${preview.fileName}">file.csv</span> &middot; <span th:text="${preview.type == 'LEAD' ? 'Leads' : 'Customers'}">Leads</span></span></div>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-md-3"><div th:replace="~{fragments/ui :: kpi('list-ol','Rows read', ${#lists.size(preview.rows)}, false)}"></div></div>
+    <div class="col-6 col-md-3"><div th:replace="~{fragments/ui :: kpi('check-circle','Ready to import', ${preview.okCount}, false)}"></div></div>
+    <div class="col-6 col-md-3"><div th:replace="~{fragments/ui :: kpi('files','Possible duplicates', ${preview.duplicateCount}, false)}"></div></div>
+    <div class="col-6 col-md-3"><div th:replace="~{fragments/ui :: kpi('x-octagon','Rows with errors', ${preview.errorCount}, false)}"></div></div>
+  </div>
+  <form class="card mb-3" th:action="@{/import/commit}" method="post">
+    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+      <div class="form-check" th:if="${preview.duplicateCount > 0}"><input class="form-check-input" type="checkbox" id="incdup" name="includeDuplicates" value="true"><label class="form-check-label" for="incdup">Also import the <strong th:text="${preview.duplicateCount}">0</strong> possible duplicate row(s)</label>
+        <div class="form-text">Left unchecked, duplicates are skipped and logged for review.</div></div>
+      <div class="text-muted small" th:if="${preview.errorCount > 0}">Rows with errors are never imported.</div>
+      <div class="ms-auto d-flex gap-2">
+        <a class="btn btn-outline-secondary" th:if="${preview.errorCount + preview.duplicateCount > 0}" th:href="@{/import/errors}"><i class="bi bi-download me-1"></i>Problem report (CSV)</a>
+        <button class="btn btn-primary" type="submit" th:disabled="${preview.okCount == 0 and preview.duplicateCount == 0}"><i class="bi bi-check2-circle me-1"></i>Import now</button>
+      </div>
+    </div>
+  </form>
+  <form class="mb-3" th:action="@{/import/cancel}" method="post"><button class="btn btn-outline-secondary btn-sm" type="submit">Cancel and choose another file</button></form>
+  <div class="sf-table-wrap"><div class="table-responsive"><table class="table table-sm align-middle">
+    <thead><tr><th>Row</th><th>Result</th><th th:each="h : ${preview.headers}" th:text="${h}">col</th></tr></thead>
+    <tbody>
+      <tr th:each="r : ${preview.rows}" th:classappend="${r.status == 'ERROR'} ? 'table-danger' : (${r.status == 'DUPLICATE'} ? 'table-warning')">
+        <td th:text="${r.rowNumber}">2</td>
+        <td><span class="badge" th:classappend="${r.status == 'OK'} ? 'sf-badge-success' : (${r.status == 'DUPLICATE'} ? 'sf-badge-warning' : 'sf-badge-danger')" th:text="${r.status == 'OK' ? 'OK' : (r.status == 'DUPLICATE' ? 'Duplicate?' : 'Error')}">OK</span>
+          <div class="small" th:each="e : ${r.errors}" th:text="${e}">error</div><div class="small" th:if="${r.duplicateInfo != null}" th:text="${r.duplicateInfo}">dup</div></td>
+        <td th:each="h : ${preview.headers}" th:text="${r.data[h]}">value</td>
+      </tr>
+    </tbody></table></div></div>
+</main>
+</body>
+</html>

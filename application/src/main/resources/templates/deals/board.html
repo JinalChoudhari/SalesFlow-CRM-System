@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Pipeline board', 'deals', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <h1>Pipeline board</h1>
+    <div class="sf-actions">
+      <div class="btn-group" role="group" aria-label="View"><a class="btn btn-outline-secondary" th:href="@{/deals}"><i class="bi bi-table me-1"></i>Table</a><a class="btn btn-dark" th:href="@{/deals/board}"><i class="bi bi-kanban me-1"></i>Board</a></div>
+      <a class="btn btn-primary" th:href="@{/deals/new}"><i class="bi bi-plus-lg me-1"></i>New deal</a>
+    </div>
+  </div>
+  <p class="text-muted small">Open deals with no activity for <span th:text="${inactivityDays}">14</span> days are flagged in red. Won/Lost columns show the last 60 days. Open a deal to change its stage.</p>
+  <div class="sf-board">
+    <section class="sf-col" th:each="entry : ${board}" th:classappend="${entry.key.won} ? 'sf-won' : (${entry.key.lost} ? 'sf-lost')">
+      <h2><span th:text="${entry.key.name}">Stage</span><span><span th:text="${#lists.size(entry.value)}">0</span> &middot; <span th:text="${@fmt.moneyShort(#aggregates.sum(entry.value.![amount]))}">0</span></span></h2>
+      <a class="sf-deal" th:each="d : ${entry.value}" th:classappend="${d.inactive} ? 'inactive'" th:href="@{/deals/{id}(id=${d.id})}">
+        <div class="t" th:text="${d.title}">Deal</div>
+        <div class="m" th:text="${d.customer.customerName}">Customer</div>
+        <div class="d-flex justify-content-between mt-1"><strong th:text="${@fmt.moneyShort(d.amount)}">0</strong><span class="m" th:text="${d.probability} + '%'">0%</span></div>
+        <div class="m d-flex justify-content-between"><span th:text="${d.owner.fullName}">Owner</span><span th:text="${d.expectedCloseDate != null ? @fmt.date(d.expectedCloseDate) : 'No close date'}" th:classappend="${d.expectedCloseDate == null and entry.key.openStage} ? 'sf-flag'">date</span></div>
+      </a>
+      <div class="text-muted small p-2" th:if="${#lists.isEmpty(entry.value)}">No deals</div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

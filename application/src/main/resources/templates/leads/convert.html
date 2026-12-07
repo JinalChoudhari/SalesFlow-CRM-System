@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Convert lead', 'leads', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1>Convert lead to customer</h1></div>
+  <form class="card" style="max-width:760px" th:action="@{/leads/{id}/convert(id=${lead.id})}" method="post">
+    <div class="card-body">
+      <p>Converting <strong th:text="${lead.leadName}">Lead</strong> <span class="text-muted" th:if="${lead.company != null}" th:text="'(' + ${lead.company} + ')'">(Co)</span> keeps the lead record and links it to the customer, so nothing is re-typed or deleted.</p>
+      <div class="alert alert-warning" th:if="${!#lists.isEmpty(matches)}">
+        <div class="fw-semibold mb-2"><i class="bi bi-exclamation-triangle me-1"></i>An existing customer looks like a match</div>
+        <div class="form-check" th:each="m : ${matches}">
+          <input class="form-check-input" type="radio" name="existingCustomerId" th:id="'c' + ${m.id()}" th:value="${m.id()}" th:disabled="${!m.accessible()}">
+          <label class="form-check-label" th:for="'c' + ${m.id()}"><span th:text="${m.displayName()}">Name</span> <span class="text-muted" th:text="'- ' + ${m.reason()}">reason</span></label>
+        </div>
+        <div class="form-check"><input class="form-check-input" type="radio" name="existingCustomerId" id="cnew" value="" checked><label class="form-check-label" for="cnew">Create a new customer</label></div>
+      </div>
+      <div class="form-check form-switch mb-3">
+        <input class="form-check-input" type="checkbox" id="createDeal" name="createDeal" value="true" data-toggle="#deal-fields" checked>
+        <label class="form-check-label" for="createDeal">Also create an initial deal</label>
+      </div>
+      <div id="deal-fields" class="row g-3">
+        <div class="col-12"><label class="form-label" for="dealTitle">Deal title</label><input class="form-control" id="dealTitle" name="dealTitle" th:value="${defaultTitle}" maxlength="150"></div>
+        <div class="col-md-6"><label class="form-label" for="amount">Estimated amount</label><input class="form-control" type="number" min="0" step="0.01" id="amount" name="amount" th:value="${lead.budget}"></div>
+        <div class="col-md-6"><label class="form-label" for="expectedClose">Expected close date</label><input class="form-control" type="date" id="expectedClose" name="expectedClose"></div>
+      </div>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2"><button class="btn btn-primary" type="submit">Convert</button><a class="btn btn-outline-secondary" th:href="@{/leads/{id}(id=${lead.id})}">Cancel</a></div>
+  </form>
+</main>
+</body>
+</html>

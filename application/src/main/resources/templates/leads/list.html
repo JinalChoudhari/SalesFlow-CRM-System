@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Leads', 'leads', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <h1>Leads</h1><span class="badge sf-badge-secondary" th:text="${page.totalElements} + ' found'">0</span>
+    <div class="sf-actions">
+      <div class="dropdown">
+        <button class="btn btn-outline-secondary" data-bs-toggle="dropdown" type="button"><i class="bi bi-download me-1"></i>Export</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" th:href="@{${'/leads/export?' + exportQs + (exportQs.isEmpty() ? '' : '&') + 'format=csv'}}">CSV (current filters)</a></li>
+          <li><a class="dropdown-item" th:href="@{${'/leads/export?' + exportQs + (exportQs.isEmpty() ? '' : '&') + 'format=xlsx'}}">Excel (current filters)</a></li>
+        </ul>
+      </div>
+      <a class="btn btn-outline-secondary" th:if="${me.managerOrAdmin}" th:href="@{/import}"><i class="bi bi-upload me-1"></i>Import</a>
+      <a class="btn btn-primary" th:href="@{/leads/new}"><i class="bi bi-plus-lg me-1"></i>New lead</a>
+    </div>
+  </div>
+  <form class="sf-filter row g-2 align-items-end" th:action="@{/leads}" method="get">
+    <div class="col-md-3"><label class="form-label" for="q">Search</label><input class="form-control form-control-sm" id="q" name="q" th:value="${f.q}" placeholder="Name, company, email, phone"></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="status">Status</label>
+      <select class="form-select form-select-sm" id="status" name="status"><option value="">All</option>
+        <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}" th:selected="${f.status == s}">New</option></select></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="priority">Priority</label>
+      <select class="form-select form-select-sm" id="priority" name="priority"><option value="">All</option>
+        <option th:each="p : ${priorities}" th:value="${p.name()}" th:text="${p.label}" th:selected="${f.priority == p}">High</option></select></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="source">Source</label>
+      <select class="form-select form-select-sm" id="source" name="source"><option value="">All</option>
+        <option th:each="s : ${sources}" th:value="${s.id}" th:text="${s.sourceName}" th:selected="${f.source == s.id}">Web</option></select></div>
+    <div class="col-6 col-md-3" th:if="${me.managerOrAdmin}"><label class="form-label" for="owner">Owner</label>
+      <select class="form-select form-select-sm" id="owner" name="owner"><option value="">Anyone</option>
+        <option th:each="u : ${owners}" th:value="${u.id}" th:text="${u.fullName}" th:selected="${f.owner == u.id}">User</option></select></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="from">Created from</label><input class="form-control form-control-sm" type="date" id="from" name="from" th:value="${f.from}"></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="to">Created to</label><input class="form-control form-control-sm" type="date" id="to" name="to" th:value="${f.to}"></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="sort">Sort by</label>
+      <select class="form-select form-select-sm" id="sort" name="sort">
+        <option value="createdAt" th:selected="${sort == 'createdAt'}">Created</option><option value="leadName" th:selected="${sort == 'leadName'}">Name</option>
+        <option value="company" th:selected="${sort == 'company'}">Company</option><option value="status" th:selected="${sort == 'status'}">Status</option>
+        <option value="priority" th:selected="${sort == 'priority'}">Priority</option><option value="budget" th:selected="${sort == 'budget'}">Budget</option></select></div>
+    <div class="col-6 col-md-1"><label class="form-label" for="dir">Order</label>
+      <select class="form-select form-select-sm" id="dir" name="dir"><option value="desc" th:selected="${dir != 'asc'}">Desc</option><option value="asc" th:selected="${dir == 'asc'}">Asc</option></select></div>
+    <div class="col-12 col-md-auto d-flex gap-2"><button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button><a class="btn btn-outline-secondary btn-sm" th:href="@{/leads}">Reset</a></div>
+  </form>
+  <div class="sf-table-wrap"><div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Lead</th><th>Contact</th><th>Source</th><th>Priority</th><th>Status</th><th>Owner</th><th class="sf-num">Budget</th><th>Created</th></tr></thead>
+      <tbody>
+        <tr th:each="l : ${page.content}">
+          <td><a class="fw-semibold" th:href="@{/leads/{id}(id=${l.id})}" th:text="${l.leadName}">Lead</a><div class="small text-muted" th:text="${l.company}">Company</div></td>
+          <td><div class="small" th:text="${l.email}">email</div><div class="small text-muted" th:text="${l.phone}">phone</div></td>
+          <td th:text="${l.source != null ? l.source.sourceName : '-'}">Source</td>
+          <td><span th:replace="~{fragments/ui :: badge(${l.priority})}"></span></td>
+          <td><span th:replace="~{fragments/ui :: badge(${l.status})}"></span></td>
+          <td th:text="${l.owner != null ? l.owner.fullName : 'Unassigned'}" th:classappend="${l.owner == null} ? 'text-muted fst-italic'">Owner</td>
+          <td class="sf-num" th:text="${l.budget != null ? @fmt.moneyShort(l.budget) : '-'}">0</td>
+          <td class="text-nowrap" th:text="${@fmt.date(l.createdAt.toLocalDate())}">date</td>
+        </tr>
+        <tr th:if="${page.empty}"><td colspan="8"><div class="sf-empty"><i class="bi bi-person-plus"></i>No leads match your filters.</div></td></tr>
+      </tbody>
+    </table>
+  </div></div>
+  <div th:replace="~{fragments/ui :: pager(${page}, '/leads', ${qs})}"></div>
+</main>
+</body>
+</html>

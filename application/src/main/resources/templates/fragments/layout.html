@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en" th:fragment="layout(title, active, content)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' | SalesFlow'">SalesFlow</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
+  <link rel="stylesheet" th:href="@{/vendor/bootstrap/bootstrap.min.css}">
+  <link rel="stylesheet" th:href="@{/vendor/bootstrap-icons/bootstrap-icons.min.css}">
+  <link rel="stylesheet" th:href="@{/css/salesflow.css}">
+</head>
+<body>
+<div class="sf-shell">
+  <aside class="sf-sidebar" id="sf-sidebar" th:if="${me != null}">
+    <a class="sf-brand" th:href="@{/dashboard}"><img th:src="@{/img/favicon.svg}" alt="">SalesFlow</a>
+    <nav class="sf-nav" aria-label="Main navigation">
+      <a th:href="@{/dashboard}" th:classappend="${active == 'dashboard'} ? 'active'"><i class="bi bi-grid-1x2"></i>Dashboard</a>
+      <div class="sf-nav-label">Sell</div>
+      <a th:href="@{/leads}" th:classappend="${active == 'leads'} ? 'active'"><i class="bi bi-person-plus"></i>Leads</a>
+      <a th:href="@{/customers}" th:classappend="${active == 'customers'} ? 'active'"><i class="bi bi-people"></i>Customers</a>
+      <a th:href="@{/deals}" th:classappend="${active == 'deals'} ? 'active'"><i class="bi bi-kanban"></i>Deals / Pipeline</a>
+      <a th:href="@{/quotations}" th:classappend="${active == 'quotations'} ? 'active'"><i class="bi bi-file-earmark-text"></i>Quotations</a>
+      <a th:href="@{/products}" th:classappend="${active == 'products'} ? 'active'"><i class="bi bi-box-seam"></i>Products</a>
+      <div class="sf-nav-label">Work</div>
+      <a th:href="@{/tasks}" th:classappend="${active == 'tasks'} ? 'active'"><i class="bi bi-check2-square"></i>Tasks &amp; Follow-ups</a>
+      <a th:href="@{/tasks/calendar}" th:classappend="${active == 'calendar'} ? 'active'"><i class="bi bi-calendar3"></i>Calendar</a>
+      <a th:href="@{/documents}" th:classappend="${active == 'documents'} ? 'active'"><i class="bi bi-folder2-open"></i>Documents</a>
+      <a th:href="@{/notifications}" th:classappend="${active == 'notifications'} ? 'active'"><i class="bi bi-bell"></i>Notifications<span class="badge rounded-pill" th:if="${unreadCount > 0}" th:text="${unreadCount}">0</span></a>
+      <div class="sf-nav-label">Insight</div>
+      <a th:href="@{/reports}" th:classappend="${active == 'reports'} ? 'active'"><i class="bi bi-bar-chart-line"></i>Reports</a>
+      <a th:href="@{/forecast}" th:classappend="${active == 'forecast'} ? 'active'"><i class="bi bi-graph-up-arrow"></i>Forecast</a>
+      <th:block th:if="${me.managerOrAdmin}">
+        <div class="sf-nav-label">Manage</div>
+        <a th:href="@{/team}" th:classappend="${active == 'team'} ? 'active'"><i class="bi bi-trophy"></i>Team</a>
+        <a th:href="@{/import}" th:classappend="${active == 'import'} ? 'active'"><i class="bi bi-upload"></i>Import</a>
+      </th:block>
+      <th:block th:if="${me.admin or me.auditAccess}">
+        <div class="sf-nav-label" th:unless="${me.managerOrAdmin}">Manage</div>
+        <a th:href="@{/audit}" th:classappend="${active == 'audit'} ? 'active'"><i class="bi bi-shield-check"></i>Audit log</a>
+      </th:block>
+      <th:block th:if="${me.admin}">
+        <div class="sf-nav-label">Administration</div>
+        <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'"><i class="bi bi-person-gear"></i>Users</a>
+        <a th:href="@{/admin/settings}" th:classappend="${active == 'settings'} ? 'active'"><i class="bi bi-sliders"></i>Settings</a>
+      </th:block>
+    </nav>
+    <div class="sf-user">
+      <div class="fw-semibold text-white" th:text="${me.fullName}">User</div>
+      <div th:text="${me.roleLabel}">Role</div>
+    </div>
+  </aside>
+
+  <div class="sf-main" th:classappend="${me == null} ? 'ms-0'" th:styleappend="${me == null} ? 'margin-left:0'">
+    <header class="sf-topbar">
+      <button class="btn btn-outline-secondary btn-sm" type="button" id="sf-toggle" aria-label="Toggle navigation"><i class="bi bi-list"></i></button>
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a th:href="@{/dashboard}">Home</a></li>
+          <li class="breadcrumb-item" th:if="${active != null and active != 'dashboard' and nav[active] != null}"><a th:href="@{${nav[active][1]}}" th:text="${nav[active][0]}">Section</a></li>
+          <li class="breadcrumb-item active" aria-current="page" th:if="${active == null or nav[active] == null or nav[active][0] != title}" th:text="${title}">Page</li>
+        </ol>
+      </nav>
+      <form class="sf-search d-none d-md-block" th:action="@{/search}" method="get" role="search" th:if="${me != null}">
+        <i class="bi bi-search"></i>
+        <input class="form-control form-control-sm" type="search" name="q" minlength="2" placeholder="Search leads, customers, deals" aria-label="Global search">
+      </form>
+      <div class="dropdown" th:if="${me != null}">
+        <button class="btn btn-link text-decoration-none sf-bell p-1" data-bs-toggle="dropdown" aria-label="Notifications" aria-expanded="false" type="button">
+          <i class="bi bi-bell fs-5 text-dark"></i><span class="badge rounded-pill" th:if="${unreadCount > 0}" th:text="${unreadCount}">0</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end p-0" style="width:340px">
+          <div class="px-3 py-2 fw-semibold border-bottom">Notifications</div>
+          <div th:if="${#lists.isEmpty(recentNotifications)}" class="p-3 text-muted small">You are all caught up.</div>
+          <form th:each="n : ${recentNotifications}" th:action="@{/notifications/{id}/read(id=${n.id})}" method="post">
+            <button type="submit" class="dropdown-item py-2 text-wrap" th:classappend="${!n.read} ? 'fw-semibold'">
+              <div class="small" th:text="${n.title}">Title</div>
+              <div class="small text-muted fw-normal" th:text="${n.message}">Message</div>
+              <div class="small text-muted fw-normal" th:text="${@fmt.ago(n.createdAt)}">now</div>
+            </button>
+          </form>
+          <a class="dropdown-item text-center border-top small py-2" th:href="@{/notifications}">View all notifications</a>
+        </div>
+      </div>
+      <div class="dropdown" th:if="${me != null}">
+        <button class="btn btn-link p-0 text-decoration-none" data-bs-toggle="dropdown" aria-expanded="false" type="button" aria-label="Account menu">
+          <span class="sf-avatar" th:text="${@fmt.initials(me.fullName)}">AB</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li class="px-3 py-1 small text-muted" th:text="${me.fullName} + ' · ' + ${me.roleLabel}">User</li>
+          <li><a class="dropdown-item" th:href="@{/profile}"><i class="bi bi-person me-2"></i>My profile</a></li>
+          <li><hr class="dropdown-divider"></li>
+          <li><form th:action="@{/logout}" method="post"><button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right me-2"></i>Sign out</button></form></li>
+        </ul>
+      </div>
+    </header>
+
+    <div class="sf-content">
+      <div class="alert alert-success d-flex align-items-center" role="status" th:if="${success}"><i class="bi bi-check-circle me-2"></i><span th:text="${success}">Done</span></div>
+      <div class="alert alert-danger d-flex align-items-center" role="alert" th:if="${error}"><i class="bi bi-exclamation-triangle me-2"></i><span th:text="${error}">Error</span></div>
+      <div th:replace="${content}"></div>
+    </div>
+  </div>
+</div>
+<script th:src="@{/vendor/bootstrap/bootstrap.bundle.min.js}"></script>
+<script th:src="@{/vendor/chartjs/chart.umd.js}"></script>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

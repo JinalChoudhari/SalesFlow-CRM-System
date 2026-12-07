@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Dashboard', 'dashboard', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <div><h1>Hello, <span th:text="${me.fullName}">there</span></h1><div class="text-muted">Here is what needs your attention today</div></div>
+    <div class="sf-actions">
+      <a class="btn btn-primary" th:href="@{/leads/new}"><i class="bi bi-plus-lg me-1"></i>New lead</a>
+      <a class="btn btn-outline-secondary" th:href="@{/tasks/new}"><i class="bi bi-calendar-plus me-1"></i>Schedule activity</a>
+      <a class="btn btn-outline-secondary" th:href="@{/quotations/new}"><i class="bi bi-file-earmark-plus me-1"></i>New quotation</a>
+    </div>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('person-plus','My open leads', ${myOpenLeads}, false)}"></div></div>
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('people','My customers', ${myCustomers}, false)}"></div></div>
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('kanban','Active deals', ${myActiveDeals}, false)}"></div></div>
+    <div class="col-6 col-xl-3"><div th:replace="~{fragments/ui :: kpi('funnel','Pipeline (weighted ' + ${@fmt.moneyShort(weightedValue)} + ')', ${@fmt.moneyShort(pipelineValue)}, true)}"></div></div>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header"><i class="bi bi-calendar-check"></i>Today's follow-ups</div><div th:replace="~{fragments/ui :: taskRows(${todayTasks}, 'Nothing else due today.')}"></div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header"><i class="bi bi-exclamation-triangle"></i>Overdue</div><div th:replace="~{fragments/ui :: taskRows(${overdueTasks}, 'No overdue activities.')}"></div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header"><i class="bi bi-bell"></i>Upcoming (next 7 days)</div><div th:replace="~{fragments/ui :: taskRows(${upcomingTasks}, 'No upcoming reminders.')}"></div></div></div>
+  </div>
+  <div class="row g-3 mb-3">
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">My target this month</div><div class="card-body">
+      <div th:if="${#lists.isEmpty(targets)}" class="text-muted">No personal target has been set for this month.</div>
+      <div th:each="t : ${targets}">
+        <div class="d-flex justify-content-between"><span class="text-muted">Achieved</span><strong th:text="${@fmt.money(t.achieved())}">0</strong></div>
+        <div class="d-flex justify-content-between"><span class="text-muted">Target</span><strong th:text="${@fmt.money(t.target().targetAmount)}">0</strong></div>
+        <div class="progress my-3" role="progressbar" aria-label="Target achieved"><div class="progress-bar" th:style="'width:' + ${t.percent().doubleValue() > 100 ? 100 : t.percent()} + '%'"></div></div>
+        <div class="small text-muted"><span th:text="${t.percent()}">0</span>% of target (closed won revenue)</div>
+      </div>
+      <div class="small text-muted mt-3" th:if="${#lists.isEmpty(targets)}">Closed revenue this month: <strong th:text="${@fmt.money(monthAchieved)}">0</strong></div>
+    </div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">My pipeline by stage</div><div class="card-body"><div class="sf-chart"><canvas aria-label="My pipeline by stage" th:attr="data-chart=${@json.write(chartPipeline)}"></canvas></div></div></div></div>
+    <div class="col-lg-4"><div class="card h-100"><div class="card-header">My leads by status</div><div class="card-body"><div class="sf-chart"><canvas aria-label="My leads by status" th:attr="data-chart=${@json.write(chartLeads)}"></canvas></div></div></div></div>
+  </div>
+  <div class="row g-3">
+    <div class="col-xl-6"><div class="card h-100"><div class="card-header">My quotations <a class="sf-actions btn btn-outline-secondary btn-sm" th:href="@{/quotations}">All</a></div>
+      <div class="card-body pb-0"><span class="me-3" th:each="s : ${quotationStats}"><strong th:text="${s.n}">0</strong> <span class="text-muted" th:text="${s.k}">DRAFT</span></span><span class="text-muted" th:if="${#lists.isEmpty(quotationStats)}">No quotations in the last year.</span></div>
+      <div class="table-responsive"><table class="table align-middle"><tbody>
+        <tr th:each="q : ${myQuotations}"><td><a th:href="@{/quotations/{id}(id=${q.id})}" th:text="${q.displayNumber}">QT</a></td><td th:text="${q.customer.customerName}">Customer</td>
+          <td class="sf-num" th:text="${@fmt.moneyShort(q.grandTotal)}">0</td><td><span th:replace="~{fragments/ui :: badge(${q.status})}"></span></td></tr>
+      </tbody></table></div></div></div>
+    <div class="col-xl-6"><div class="card h-100"><div class="card-header">Recent customer interactions</div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item" th:each="c : ${recentInteractions}"><div><span class="badge sf-badge-secondary" th:text="${c.communicationType.label}">Call</span> <span th:text="${c.subject}">subject</span></div>
+          <div class="small text-muted"><a th:href="@{${c.relatedEntityType.url(c.relatedEntityId)}}" th:text="${c.relatedEntityType.label} + ' #' + ${c.relatedEntityId}">Lead #1</a> &middot; <span th:text="${@fmt.ago(c.createdAt)}">now</span></div></li>
+        <li class="list-group-item text-muted" th:if="${#lists.isEmpty(recentInteractions)}">Log a call or note on a lead, customer or deal to see it here.</li>
+      </ul></div></div>
+  </div>
+</main>
+</body>
+</html>

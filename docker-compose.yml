@@ -1,0 +1,21 @@
+# Optional: start a ready-made MySQL 8 with the SalesFlow schema + demo data.
+#   export DB_PASSWORD='choose-a-password'
+#   docker compose up -d db
+# Scripts run once, on the first start of an empty data volume.
+services:
+  db:
+    image: mysql:8.0
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD first}
+    ports:
+      - "3306:3306"
+    volumes:
+      - salesflow-data:/var/lib/mysql
+      - ./database/01_create_database.sql:/docker-entrypoint-initdb.d/01_create_database.sql:ro
+      - ./database/02_create_tables.sql:/docker-entrypoint-initdb.d/02_create_tables.sql:ro
+      - ./database/03_reference_data.sql:/docker-entrypoint-initdb.d/03_reference_data.sql:ro
+      - ./database/04_sample_data.sql:/docker-entrypoint-initdb.d/04_sample_data.sql:ro
+      - ./database/05_procedures_and_triggers.sql:/docker-entrypoint-initdb.d/05_procedures_and_triggers.sql:ro
+volumes:
+  salesflow-data:

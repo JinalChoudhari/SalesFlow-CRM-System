@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Deals', 'deals', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <h1>Deals</h1><span class="badge sf-badge-secondary" th:text="${page.totalElements} + ' found'">0</span>
+    <div class="sf-actions">
+      <div class="btn-group" role="group" aria-label="View"><a class="btn btn-dark" th:href="@{/deals}"><i class="bi bi-table me-1"></i>Table</a><a class="btn btn-outline-secondary" th:href="@{/deals/board}"><i class="bi bi-kanban me-1"></i>Board</a></div>
+      <div class="dropdown">
+        <button class="btn btn-outline-secondary" data-bs-toggle="dropdown" type="button"><i class="bi bi-download me-1"></i>Export</button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item" th:href="@{${'/deals/export?' + exportQs + (exportQs.isEmpty() ? '' : '&') + 'format=csv'}}">CSV (current filters)</a></li>
+          <li><a class="dropdown-item" th:href="@{${'/deals/export?' + exportQs + (exportQs.isEmpty() ? '' : '&') + 'format=xlsx'}}">Excel (current filters)</a></li>
+        </ul>
+      </div>
+      <a class="btn btn-primary" th:href="@{/deals/new}"><i class="bi bi-plus-lg me-1"></i>New deal</a>
+    </div>
+  </div>
+  <form class="sf-filter row g-2 align-items-end" th:action="@{/deals}" method="get">
+    <div class="col-md-3"><label class="form-label" for="q">Search</label><input class="form-control form-control-sm" id="q" name="q" th:value="${f.q}" placeholder="Deal, customer, company"></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="state">State</label>
+      <select class="form-select form-select-sm" id="state" name="state"><option value="">All</option>
+        <option value="OPEN" th:selected="${f.state == 'OPEN'}">Open</option><option value="WON" th:selected="${f.state == 'WON'}">Won</option><option value="LOST" th:selected="${f.state == 'LOST'}">Lost</option></select></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="stage">Stage</label>
+      <select class="form-select form-select-sm" id="stage" name="stage"><option value="">All</option>
+        <option th:each="s : ${stages}" th:value="${s.name}" th:text="${s.name}" th:selected="${f.stage == s.name}">Stage</option></select></div>
+    <div class="col-6 col-md-2" th:if="${me.managerOrAdmin}"><label class="form-label" for="owner">Owner</label>
+      <select class="form-select form-select-sm" id="owner" name="owner"><option value="">Anyone</option>
+        <option th:each="u : ${owners}" th:value="${u.id}" th:text="${u.fullName}" th:selected="${f.owner == u.id}">User</option></select></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="sort">Sort by</label>
+      <select class="form-select form-select-sm" id="sort" name="sort">
+        <option value="createdAt" th:selected="${sort == 'createdAt'}">Created</option><option value="title" th:selected="${sort == 'title'}">Title</option>
+        <option value="amount" th:selected="${sort == 'amount'}">Amount</option><option value="expectedCloseDate" th:selected="${sort == 'expectedCloseDate'}">Close date</option>
+        <option value="probability" th:selected="${sort == 'probability'}">Probability</option></select></div>
+    <div class="col-6 col-md-1"><label class="form-label" for="dir">Order</label>
+      <select class="form-select form-select-sm" id="dir" name="dir"><option value="desc" th:selected="${dir != 'asc'}">Desc</option><option value="asc" th:selected="${dir == 'asc'}">Asc</option></select></div>
+    <div class="col-12 col-md-auto d-flex gap-2"><button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button><a class="btn btn-outline-secondary btn-sm" th:href="@{/deals}">Reset</a></div>
+  </form>
+  <div class="sf-table-wrap"><div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Deal</th><th>Customer</th><th>Stage</th><th class="sf-num">Amount</th><th class="sf-num">Prob.</th><th class="sf-num">Weighted</th><th>Expected close</th><th>Owner</th></tr></thead>
+      <tbody>
+        <tr th:each="d : ${page.content}">
+          <td><a class="fw-semibold" th:href="@{/deals/{id}(id=${d.id})}" th:text="${d.title}">Deal</a>
+            <span class="badge sf-badge-danger ms-1" th:if="${d.inactive}">Inactive</span></td>
+          <td th:text="${d.customer.customerName}">Customer</td>
+          <td><span class="badge sf-badge-primary" th:text="${d.stage}">Stage</span></td>
+          <td class="sf-num" th:text="${@fmt.moneyShort(d.amount)}">0</td>
+          <td class="sf-num" th:text="${d.probability} + '%'">0%</td>
+          <td class="sf-num" th:text="${@fmt.moneyShort(d.weightedValue)}">0</td>
+          <td class="text-nowrap"><span th:text="${@fmt.date(d.expectedCloseDate)}">-</span></td>
+          <td th:text="${d.owner.fullName}">Owner</td>
+        </tr>
+        <tr th:if="${page.empty}"><td colspan="8"><div class="sf-empty"><i class="bi bi-kanban"></i>No deals match your filters.</div></td></tr>
+      </tbody>
+    </table>
+  </div></div>
+  <div th:replace="~{fragments/ui :: pager(${page}, '/deals', ${qs})}"></div>
+</main>
+</body>
+</html>

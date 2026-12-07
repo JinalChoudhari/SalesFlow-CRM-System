@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Users', 'users', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1>Users &amp; roles</h1>
+    <div class="sf-actions"><a class="btn btn-outline-secondary" th:href="@{/admin/duplicates}">Duplicate reviews</a><a class="btn btn-outline-secondary" th:href="@{/admin/workflow}">Workflow events</a>
+      <a class="btn btn-primary" th:href="@{/admin/users/new}"><i class="bi bi-person-plus me-1"></i>New user</a></div></div>
+  <div class="sf-table-wrap"><div class="table-responsive"><table class="table table-hover align-middle">
+    <thead><tr><th>Name</th><th>Username</th><th>Email</th><th>Role</th><th>Team lead</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      <tr th:each="u : ${users}">
+        <td><span class="fw-semibold" th:text="${u.fullName}">Name</span><div class="small text-muted" th:text="${u.phone}">phone</div></td>
+        <td th:text="${u.username}">user</td><td th:text="${u.email}">email</td>
+        <td><span class="badge sf-badge-primary" th:text="${u.roleLabel}">Role</span><span class="badge sf-badge-secondary ms-1" th:if="${u.role.roleName == 'SALES_MANAGER' and u.auditAccess}">Audit access</span></td>
+        <td th:text="${u.manager != null ? u.manager.fullName : '-'}">-</td>
+        <td><span class="badge" th:classappend="${u.active} ? 'sf-badge-success' : 'sf-badge-secondary'" th:text="${u.active ? 'Active' : 'Inactive'}">Active</span></td>
+        <td class="text-end text-nowrap"><a class="btn btn-outline-secondary btn-sm" th:href="@{/admin/users/{id}/edit(id=${u.id})}">Edit</a>
+          <form class="d-inline" th:if="${u.id != me.id}" th:action="@{/admin/users/{id}/toggle(id=${u.id})}" method="post" th:attr="data-confirm=${u.active ? 'Deactivate this account? The user will no longer be able to sign in.' : 'Reactivate this account?'}">
+            <button class="btn btn-outline-secondary btn-sm" type="submit" th:text="${u.active ? 'Deactivate' : 'Activate'}">Toggle</button></form></td>
+      </tr>
+    </tbody></table></div></div>
+</main>
+</body>
+</html>

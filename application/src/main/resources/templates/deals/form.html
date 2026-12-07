@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(${editing ? 'Edit deal' : 'New deal'}, 'deals', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1 th:text="${editing ? 'Edit deal' : 'New deal'}">New deal</h1></div>
+  <form class="card" th:object="${form}" th:action="${editing} ? @{/deals/{id}/edit(id=${deal.id})} : @{/deals/new}" method="post" novalidate>
+    <div class="card-body">
+      <div th:replace="~{fragments/forms :: globalErrors}"></div>
+      <div class="alert alert-info" th:if="${editing and closed}">This deal is closed, so its amount, close date and probability are locked. A manager can reopen it from the deal page.</div>
+      <input type="hidden" th:if="${editing}" th:field="*{customerId}">
+      <div class="row">
+        <div class="col-md-8"><div th:replace="~{fragments/forms :: input('Deal title *','title','text')}"></div></div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label" for="customerId">Customer *</label>
+          <select class="form-select" th:field="*{customerId}" th:errorclass="is-invalid" th:disabled="${editing}">
+            <option value="">Choose a customer</option>
+            <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.customerName + (c.company != null ? ' - ' + c.company : '')}">Customer</option></select>
+          <div class="invalid-feedback" th:errors="*{customerId}">error</div></div>
+        <div class="col-md-4"><div th:replace="~{fragments/forms :: input('Estimated amount *','amount','number')}"></div></div>
+        <div class="col-md-4 mb-3" th:if="${!editing}"><label class="form-label" for="stage">Stage</label>
+          <select class="form-select" th:field="*{stage}"><option value="">First open stage</option>
+            <option th:each="s : ${stages}" th:if="${s.openStage}" th:value="${s.name}" th:text="${s.name + ' (' + s.defaultProbability + '%)'}">Stage</option></select></div>
+        <div class="col-md-4"><div th:replace="~{fragments/forms :: input('Expected close date','expectedCloseDate','date')}"></div></div>
+        <div class="col-md-4 mb-3" th:if="${me.managerOrAdmin}">
+          <label class="form-label" for="probability">Win probability (%)</label>
+          <input class="form-control" type="number" min="0" max="100" th:field="*{probability}" th:errorclass="is-invalid">
+          <div class="form-text">Leave empty to use the stage default. Only managers can override it.</div>
+          <div class="invalid-feedback" th:errors="*{probability}">error</div></div>
+        <div class="col-md-4 mb-3" th:if="${!editing}"><label class="form-label" for="ownerId">Owner</label>
+          <select class="form-select" th:field="*{ownerId}"><option th:each="u : ${owners}" th:value="${u.id}" th:text="${u.fullName}">User</option></select></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="source">Source</label>
+          <select class="form-select" th:field="*{source}"><option value="">-</option><option th:each="s : ${sources}" th:value="${s.sourceName}" th:text="${s.sourceName}">Web</option></select></div>
+      </div>
+      <div th:replace="~{fragments/forms :: area('Notes','notes',3)}"></div>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i>Save deal</button>
+      <a class="btn btn-outline-secondary" th:href="${editing} ? @{/deals/{id}(id=${deal.id})} : @{/deals}">Cancel</a>
+    </div>
+  </form>
+</main>
+</body>
+</html>

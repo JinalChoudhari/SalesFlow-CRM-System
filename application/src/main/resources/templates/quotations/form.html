@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(${editing ? 'Edit quotation' : 'New quotation'}, 'quotations', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1 th:text="${editing ? 'Edit quotation ' + quotation.displayNumber : 'New quotation'}">New quotation</h1></div>
+  <form th:object="${form}" th:action="${editing} ? @{/quotations/{id}/edit(id=${quotation.id})} : @{/quotations/new}" method="post" novalidate>
+    <div th:replace="~{fragments/forms :: globalErrors}"></div>
+    <div class="card mb-3"><div class="card-header">Customer &amp; terms</div><div class="card-body"><div class="row">
+      <div class="col-md-4 mb-3"><label class="form-label" for="q-customer">Customer *</label>
+        <select class="form-select" id="q-customer" th:field="*{customerId}" th:errorclass="is-invalid"><option value="">Choose a customer</option>
+          <option th:each="c : ${customers}" th:value="${c.id}" th:text="${c.customerName + (c.company != null ? ' - ' + c.company : '')}">Customer</option></select>
+        <div class="invalid-feedback" th:errors="*{customerId}">error</div></div>
+      <div class="col-md-4 mb-3"><label class="form-label" for="q-deal">Linked deal (optional)</label>
+        <select class="form-select" id="q-deal" th:field="*{dealId}"><option value="">None</option>
+          <option th:each="d : ${deals}" th:value="${d.id}" th:data-customer="${d.customer.id}" th:text="${d.title}">Deal</option></select></div>
+      <div class="col-md-4"><div th:replace="~{fragments/forms :: input('Valid until *','validUntil','date')}"></div></div>
+      <div class="col-md-6"><div th:replace="~{fragments/forms :: area('Billing details','billingDetails',2)}"></div></div>
+      <div class="col-md-6"><div th:replace="~{fragments/forms :: area('Contact details','contactDetails',2)}"></div></div>
+    </div></div></div>
+    <div class="card mb-3"><div class="card-header">Items</div>
+      <div class="table-responsive"><table class="table align-middle sf-lines">
+        <thead><tr><th style="min-width:260px">Product / service</th><th>Qty</th><th>Unit price</th><th>Disc. %</th><th>Tax</th><th class="sf-num">Line total</th><th></th></tr></thead>
+        <tbody id="quote-lines">
+          <tr class="line" th:each="line, st : *{lines}">
+            <td><select class="form-select form-select-sm" data-field="productId" th:name="|lines[${st.index}].productId|" aria-label="Product">
+              <option value="">Choose a product</option>
+              <option th:each="p : ${products}" th:value="${p.id}" th:data-price="${p.unitPrice}" th:data-tax="${p.taxRate}" th:text="${p.sku + ' - ' + p.name}" th:selected="${line.productId != null and line.productId == p.id}">P</option>
+              <option th:each="p : ${extraProducts}" th:value="${p.id}" th:data-price="${p.unitPrice}" th:data-tax="${p.taxRate}" th:text="${p.sku + ' - ' + p.name + ' (inactive)'}" th:selected="${line.productId != null and line.productId == p.id}">P</option></select></td>
+            <td><input class="form-control form-control-sm q-qty" type="number" min="0.01" step="0.01" data-field="quantity" th:name="|lines[${st.index}].quantity|" th:value="${line.quantity}" aria-label="Quantity"></td>
+            <td><input class="form-control form-control-sm q-price" type="number" min="0" step="0.01" data-field="unitPrice" th:name="|lines[${st.index}].unitPrice|" th:value="${line.unitPrice}" aria-label="Unit price"></td>
+            <td><input class="form-control form-control-sm q-disc" type="number" min="0" max="100" step="0.01" data-field="discountPercent" th:name="|lines[${st.index}].discountPercent|" th:value="${line.discountPercent}" aria-label="Discount percent"></td>
+            <td class="q-tax text-muted">0%</td><td class="q-total sf-num">-</td>
+            <td><button class="btn btn-outline-secondary btn-sm q-remove" type="button" aria-label="Remove line"><i class="bi bi-x-lg"></i></button></td>
+          </tr>
+        </tbody>
+      </table></div>
+      <div class="card-body pt-2">
+        <button class="btn btn-outline-primary btn-sm" id="add-line" type="button"><i class="bi bi-plus-lg me-1"></i>Add line</button>
+        <div class="sf-totals mt-3">
+          <div class="row-t"><span>Subtotal</span><span id="t-sub">0.00</span></div>
+          <div class="row-t"><span>Discount</span><span id="t-disc">0.00</span></div>
+          <div class="row-t"><span>Tax</span><span id="t-tax">0.00</span></div>
+          <div class="row-t grand"><span>Grand total</span><span id="t-grand">0.00</span></div>
+          <div class="small text-muted mt-1">Preview only - totals are calculated on the server when you save.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card mb-3"><div class="card-body">
+      <div th:replace="~{fragments/forms :: area('Terms and conditions','terms',3)}"></div>
+      <div th:replace="~{fragments/forms :: area('Internal notes / remarks','notes',2)}"></div>
+    </div></div>
+    <div class="d-flex gap-2 mb-4">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i>Save quotation</button>
+      <a class="btn btn-outline-secondary" th:href="${editing} ? @{/quotations/{id}(id=${quotation.id})} : @{/quotations}">Cancel</a>
+    </div>
+    <template id="line-template">
+      <tr class="line">
+        <td><select class="form-select form-select-sm" data-field="productId" aria-label="Product"><option value="">Choose a product</option>
+          <option th:each="p : ${products}" th:value="${p.id}" th:data-price="${p.unitPrice}" th:data-tax="${p.taxRate}" th:text="${p.sku + ' - ' + p.name}">P</option></select></td>
+        <td><input class="form-control form-control-sm q-qty" type="number" min="0.01" step="0.01" data-field="quantity" value="1" aria-label="Quantity"></td>
+        <td><input class="form-control form-control-sm q-price" type="number" min="0" step="0.01" data-field="unitPrice" aria-label="Unit price"></td>
+        <td><input class="form-control form-control-sm q-disc" type="number" min="0" max="100" step="0.01" data-field="discountPercent" value="0" aria-label="Discount percent"></td>
+        <td class="q-tax text-muted">0%</td><td class="q-total sf-num">-</td>
+        <td><button class="btn btn-outline-secondary btn-sm q-remove" type="button" aria-label="Remove line"><i class="bi bi-x-lg"></i></button></td>
+      </tr>
+    </template>
+  </form>
+</main>
+</body>
+</html>

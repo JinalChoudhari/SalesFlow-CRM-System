@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(${editing ? 'Edit customer' : 'New customer'}, 'customers', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1 th:text="${editing ? 'Edit customer' : 'New customer'}">New customer</h1></div>
+  <form class="card" th:object="${form}" th:action="${editing} ? @{/customers/{id}/edit(id=${customer.id})} : @{/customers/new}" method="post" novalidate>
+    <div class="card-body">
+      <div th:replace="~{fragments/forms :: globalErrors}"></div>
+      <div th:if="${matches != null}">
+        <div th:replace="~{fragments/ui :: duplicateWarning(${matches})}"></div>
+        <div class="text-danger small mb-3" th:if="${#fields.hasErrors('duplicateReason')}" th:errors="*{duplicateReason}">error</div>
+      </div>
+      <div class="row">
+        <div class="col-md-6"><div th:replace="~{fragments/forms :: input('Contact person *','customerName','text')}"></div></div>
+        <div class="col-md-6"><div th:replace="~{fragments/forms :: input('Organization','company','text')}"></div></div>
+        <div class="col-md-6"><div th:replace="~{fragments/forms :: input('Email','email','email')}"></div></div>
+        <div class="col-md-6"><div th:replace="~{fragments/forms :: input('Phone','phone','text')}"></div></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="industry">Industry</label>
+          <select class="form-select" th:field="*{industry}"><option value="">-</option><option th:each="i : ${industries}" th:value="${i.label}" th:text="${i.label}">IT</option></select></div>
+        <div class="col-md-4 mb-3"><label class="form-label" for="status">Segment</label>
+          <select class="form-select" th:field="*{status}"><option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}">New</option></select>
+          <div class="form-text">Segments are also re-evaluated automatically each night.</div></div>
+        <div class="col-md-4 mb-3" th:if="${me.managerOrAdmin or !editing}"><label class="form-label" for="ownerId">Owner</label>
+          <select class="form-select" th:field="*{ownerId}"><option th:each="u : ${owners}" th:value="${u.id}" th:text="${u.fullName}">User</option></select></div>
+        <div class="col-12"><div th:replace="~{fragments/forms :: input('Address','address','text')}"></div></div>
+      </div>
+      <div th:replace="~{fragments/forms :: area('Important requirements','requirements',2)}"></div>
+      <div th:replace="~{fragments/forms :: area('Preferences','preferences',2)}"></div>
+      <div th:replace="~{fragments/forms :: area('Notes','notes',3)}"></div>
+    </div>
+    <div class="card-footer bg-white d-flex gap-2">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i>Save customer</button>
+      <a class="btn btn-outline-secondary" th:href="${editing} ? @{/customers/{id}(id=${customer.id})} : @{/customers}">Cancel</a>
+    </div>
+  </form>
+</main>
+</body>
+</html>

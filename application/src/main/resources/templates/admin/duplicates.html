@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Duplicate reviews', 'users', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1>Duplicate detection reviews</h1><span class="text-muted">Warnings that users overrode or skipped. Records are never merged automatically.</span>
+    <div class="sf-actions"><a class="btn btn-outline-secondary" th:href="@{/admin/users}"><i class="bi bi-arrow-left me-1"></i>Users</a></div></div>
+  <div class="sf-table-wrap"><div class="table-responsive"><table class="table table-sm align-middle">
+    <thead><tr><th>When</th><th>Candidate</th><th>Matched record</th><th>Reason</th><th>Decision</th><th>By</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr th:each="r : ${page.content}"><td class="text-nowrap" th:text="${@fmt.dateTime(r.createdAt)}">d</td>
+        <td th:text="${r.entityType + (r.candidateRecordId != null ? ' #' + r.candidateRecordId : ' (import row)')}">LEAD</td>
+        <td><a th:href="@{${(r.matchedType == 'LEAD' ? '/leads/' : '/customers/') + r.matchedRecordId}}" th:text="${r.matchedType + ' #' + r.matchedRecordId}">LEAD #2</a></td>
+        <td th:text="${r.matchReason}">reason</td><td><span class="badge" th:classappend="${r.reviewStatus == 'OVERRIDDEN'} ? 'sf-badge-warning' : 'sf-badge-secondary'" th:text="${r.reviewStatus}">OVERRIDDEN</span></td>
+        <td th:text="${r.reviewedBy != null ? r.reviewedBy.fullName : '-'}">user</td><td th:text="${r.reasonNote}">note</td></tr>
+      <tr th:if="${page.empty}"><td colspan="7"><div class="sf-empty"><i class="bi bi-files"></i>No duplicate reviews yet.</div></td></tr>
+    </tbody></table></div></div>
+  <div th:replace="~{fragments/ui :: pager(${page}, '/admin/duplicates', '')}"></div>
+</main>
+</body>
+</html>

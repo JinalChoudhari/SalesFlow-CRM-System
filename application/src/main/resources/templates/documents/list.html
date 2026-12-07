@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Documents', 'documents', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1>Documents</h1><span class="text-muted">Attachments on records you can access. Upload new files from a lead, customer, deal or quotation page.</span></div>
+  <div class="sf-table-wrap"><div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>File</th><th>Attached to</th><th>Size</th><th>Uploaded by</th><th>Uploaded</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="a : ${page.content}">
+          <td class="fw-semibold" th:text="${a.originalName}">file.pdf</td>
+          <td><a th:href="@{${a.relatedEntityType.url(a.relatedEntityId)}}" th:text="${a.relatedEntityType.label} + ' #' + ${a.relatedEntityId}">Lead #1</a></td>
+          <td th:text="${a.sizeLabel}">1 KB</td><td th:text="${a.uploadedBy != null ? a.uploadedBy.fullName : '-'}">user</td><td th:text="${@fmt.dateTime(a.createdAt)}">date</td>
+          <td class="text-end text-nowrap"><a class="btn btn-outline-secondary btn-sm" th:if="${a.inlineViewable}" th:href="@{/attachments/{id}/view(id=${a.id})}" target="_blank" rel="noopener">View</a>
+            <a class="btn btn-outline-secondary btn-sm" th:href="@{/attachments/{id}/download(id=${a.id})}">Download</a></td>
+        </tr>
+        <tr th:if="${page.empty}"><td colspan="6"><div class="sf-empty"><i class="bi bi-folder2-open"></i>No documents yet.</div></td></tr>
+      </tbody>
+    </table>
+  </div></div>
+  <div th:replace="~{fragments/ui :: pager(${page}, '/documents', '')}"></div>
+</main>
+</body>
+</html>

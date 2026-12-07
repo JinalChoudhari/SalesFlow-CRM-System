@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Workflow & stages', 'team', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1>Workflow &amp; pipeline stages</h1><div class="sf-actions"><a class="btn btn-outline-secondary" th:href="@{/team}"><i class="bi bi-arrow-left me-1"></i>Team</a></div></div>
+  <div class="row g-3">
+    <div class="col-lg-4"><div class="card"><div class="card-header">Reminder &amp; inactivity thresholds</div>
+      <form class="card-body" th:action="@{/team/settings}" method="post">
+        <div class="mb-3"><label class="form-label" for="ri">Reminder intervals (minutes before due)</label><input class="form-control" id="ri" name="reminder.intervals" th:value="${s['reminder.intervals']}" required>
+          <div class="form-text">Comma separated, e.g. <code>1440,60</code> = one day and one hour before.</div></div>
+        <div class="mb-3"><label class="form-label" for="od">Notify the manager when a task is overdue by (hours)</label><input class="form-control" id="od" type="number" min="0" name="reminder.overdue_manager_delay_hours" th:value="${s['reminder.overdue_manager_delay_hours']}" required>
+          <div class="form-text">0 disables manager escalation.</div></div>
+        <div class="mb-3"><label class="form-label" for="ia">Flag a deal as inactive after (days)</label><input class="form-control" id="ia" type="number" min="1" name="deal.inactivity_days" th:value="${s['deal.inactivity_days']}" required></div>
+        <button class="btn btn-primary" type="submit">Save thresholds</button>
+        <div class="form-text mt-2">The scheduler checks every minute and never repeats the same reminder.</div>
+      </form></div></div>
+    <div class="col-lg-8"><div class="card"><div class="card-header">Pipeline stages &amp; default probabilities</div>
+      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Stage</th><th>Type</th><th style="width:120px">Probability %</th><th style="width:100px">Position</th><th>Active</th><th></th></tr></thead><tbody>
+        <tr th:each="st : ${stages}"><form th:id="'sf' + ${st.id}" th:action="@{/team/stages/{id}(id=${st.id})}" method="post"></form>
+          <td class="fw-semibold" th:text="${st.name}">Stage</td><td><span class="badge sf-badge-secondary" th:text="${st.stageType}">OPEN</span></td>
+          <td><input class="form-control form-control-sm" type="number" min="0" max="100" name="probability" th:form="'sf' + ${st.id}" th:value="${st.defaultProbability}" th:readonly="${!st.openStage}" aria-label="Probability"></td>
+          <td><input class="form-control form-control-sm" type="number" min="1" max="99" name="position" th:form="'sf' + ${st.id}" th:value="${st.position}" aria-label="Position"></td>
+          <td><input class="form-check-input" type="checkbox" name="active" value="true" th:form="'sf' + ${st.id}" th:checked="${st.active}" th:disabled="${!st.openStage}" aria-label="Active"></td>
+          <td class="text-end"><button class="btn btn-outline-primary btn-sm" type="submit" th:form="'sf' + ${st.id}">Save</button></td></tr>
+      </tbody></table></div>
+      <div class="card-body border-top"><form class="row g-2 align-items-end" th:action="@{/team/stages}" method="post">
+        <div class="col-md-5"><label class="form-label" for="ns">New open stage</label><input class="form-control form-control-sm" id="ns" name="name" maxlength="50" required></div>
+        <div class="col-md-3"><label class="form-label" for="np">Probability %</label><input class="form-control form-control-sm" id="np" type="number" min="0" max="100" name="probability" value="20" required></div>
+        <div class="col-md-2"><label class="form-label" for="npos">Position</label><input class="form-control form-control-sm" id="npos" type="number" min="1" max="99" name="position" value="4" required></div>
+        <div class="col-md-2"><button class="btn btn-primary btn-sm w-100" type="submit">Add stage</button></div></form>
+        <div class="form-text mt-2">Won and Lost are fixed closing stages. New deals and stage moves use these default probabilities; a manager can still adjust a single deal.</div></div></div></div>
+  </div>
+</main>
+</body>
+</html>

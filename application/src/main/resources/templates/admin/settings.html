@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Settings', 'settings', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head"><h1>System settings</h1>
+    <div class="sf-actions"><a class="btn btn-outline-secondary" th:href="@{/team/settings}">Workflow &amp; stages</a><a class="btn btn-outline-secondary" th:href="@{/audit}">Audit log</a></div></div>
+  <div class="row g-3">
+    <div class="col-xl-7">
+      <form class="card mb-3" th:action="@{/admin/settings}" method="post">
+        <div class="card-header">Company, quotations &amp; attachments</div>
+        <div class="card-body"><div class="row g-3">
+          <div class="col-md-6"><label class="form-label" for="s1">Company name</label><input class="form-control" id="s1" name="company.name" th:value="${s['company.name']}" maxlength="150"></div>
+          <div class="col-md-6"><label class="form-label" for="s2">Currency symbol</label><input class="form-control" id="s2" name="currency.symbol" th:value="${s['currency.symbol']}" maxlength="5"></div>
+          <div class="col-12"><label class="form-label" for="s3">Company address (shown on quotation PDFs)</label><input class="form-control" id="s3" name="company.address" th:value="${s['company.address']}" maxlength="300"></div>
+          <div class="col-md-6"><label class="form-label" for="s4">Company email</label><input class="form-control" id="s4" name="company.email" th:value="${s['company.email']}"></div>
+          <div class="col-md-6"><label class="form-label" for="s5">Company phone</label><input class="form-control" id="s5" name="company.phone" th:value="${s['company.phone']}"></div>
+          <div class="col-md-4"><label class="form-label" for="s6">Default quotation validity (days)</label><input class="form-control" id="s6" type="number" min="1" name="quotation.validity_days" th:value="${s['quotation.validity_days']}"></div>
+          <div class="col-md-4"><label class="form-label" for="s7">Max upload size (MB)</label><input class="form-control" id="s7" type="number" min="1" max="25" name="attachment.max_mb" th:value="${s['attachment.max_mb']}"></div>
+          <div class="col-md-4"><label class="form-label" for="s8">Allowed file extensions</label><input class="form-control" id="s8" name="attachment.extensions" th:value="${s['attachment.extensions']}"></div>
+          <div class="col-12"><label class="form-label" for="s9">Default quotation terms</label><textarea class="form-control" id="s9" name="quotation.default_terms" rows="3" maxlength="2000" th:text="${s['quotation.default_terms']}"></textarea></div>
+        </div>
+        <hr><h2 class="h6">Customer segment rules <span class="small fw-normal text-muted">(used by the nightly re-evaluation)</span></h2>
+        <div class="row g-3">
+          <div class="col-md-3"><label class="form-label" for="c1">High-value from (revenue)</label><input class="form-control" id="c1" type="number" min="0" name="customer.high_value_threshold" th:value="${s['customer.high_value_threshold']}"></div>
+          <div class="col-md-3"><label class="form-label" for="c2">Regular after (wins)</label><input class="form-control" id="c2" type="number" min="0" name="customer.regular_min_wins" th:value="${s['customer.regular_min_wins']}"></div>
+          <div class="col-md-3"><label class="form-label" for="c3">"New" for (days)</label><input class="form-control" id="c3" type="number" min="0" name="customer.new_days" th:value="${s['customer.new_days']}"></div>
+          <div class="col-md-3"><label class="form-label" for="c4">Inactive after (days)</label><input class="form-control" id="c4" type="number" min="0" name="customer.inactive_days" th:value="${s['customer.inactive_days']}"></div>
+        </div></div>
+        <div class="card-footer bg-white"><button class="btn btn-primary" type="submit">Save settings</button></div>
+      </form>
+      <form class="card" th:action="@{/admin/settings/transitions}" method="post">
+        <div class="card-header">Lead status transition rules</div>
+        <div class="card-body"><p class="small text-muted">One rule per line: <code>FROM:TO1,TO2</code>. Statuses:
+          <span th:each="st : ${statuses}"><code th:text="${st.name()}">NEW</code> </span>. Conversion to <code>CONVERTED</code> happens through the Convert action and is not listed.</p>
+          <textarea class="form-control font-monospace" name="transitions" rows="8" th:text="${transitions}"></textarea></div>
+        <div class="card-footer bg-white"><button class="btn btn-primary" type="submit">Save rules</button></div>
+      </form>
+    </div>
+    <div class="col-xl-5">
+      <div class="card mb-3"><div class="card-header">Lead sources</div>
+        <ul class="list-group list-group-flush"><li class="list-group-item d-flex align-items-center" th:each="x : ${sources}"><span class="me-auto" th:classappend="${!x.active} ? 'text-decoration-line-through text-muted'" th:text="${x.sourceName}">Web</span>
+          <form th:action="@{/admin/sources/{id}/toggle(id=${x.id})}" method="post"><button class="btn btn-outline-secondary btn-sm" type="submit" th:text="${x.active ? 'Deactivate' : 'Activate'}">Toggle</button></form></li></ul>
+        <form class="card-body d-flex gap-2" th:action="@{/admin/sources}" method="post"><input class="form-control form-control-sm" name="name" maxlength="60" placeholder="New source" aria-label="New source" required><button class="btn btn-primary btn-sm" type="submit">Add</button></form></div>
+      <div th:each="grp : ${ {'INDUSTRY', 'TASK_TYPE', 'LOSS_REASON'} }" class="card mb-3">
+        <div class="card-header" th:text="${grp == 'INDUSTRY' ? 'Industries' : (grp == 'TASK_TYPE' ? 'Task / activity types' : 'Loss reasons')}">List</div>
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex align-items-center" th:each="x : ${grp == 'INDUSTRY' ? industries : (grp == 'TASK_TYPE' ? taskTypes : lossReasons)}">
+            <span class="me-auto" th:classappend="${!x.active} ? 'text-decoration-line-through text-muted'" th:text="${x.label}">Value</span>
+            <form th:action="@{/admin/lookups/{id}/toggle(id=${x.id})}" method="post"><button class="btn btn-outline-secondary btn-sm" type="submit" th:text="${x.active ? 'Deactivate' : 'Activate'}">Toggle</button></form></li></ul>
+        <form class="card-body d-flex gap-2" th:action="@{/admin/lookups}" method="post"><input type="hidden" name="category" th:value="${grp}"><input class="form-control form-control-sm" name="label" maxlength="100" placeholder="Add a value" aria-label="New value" required><button class="btn btn-primary btn-sm" type="submit">Add</button></form></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

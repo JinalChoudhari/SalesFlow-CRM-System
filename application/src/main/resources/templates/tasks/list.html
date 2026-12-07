@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Tasks & Follow-ups', 'tasks', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <h1>Tasks &amp; follow-ups</h1><span class="badge sf-badge-secondary" th:text="${page.totalElements} + ' found'">0</span>
+    <div class="sf-actions">
+      <div class="btn-group" role="group" aria-label="View"><a class="btn btn-dark" th:href="@{/tasks}"><i class="bi bi-list-check me-1"></i>List</a><a class="btn btn-outline-secondary" th:href="@{/tasks/calendar}"><i class="bi bi-calendar3 me-1"></i>Calendar</a></div>
+      <a class="btn btn-primary" th:href="@{/tasks/new}"><i class="bi bi-plus-lg me-1"></i>New activity</a>
+    </div>
+  </div>
+  <form class="sf-filter row g-2 align-items-end" th:action="@{/tasks}" method="get">
+    <div class="col-md-3"><label class="form-label" for="q">Search</label><input class="form-control form-control-sm" id="q" name="q" th:value="${f.q}" placeholder="Title"></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="status">Status</label>
+      <select class="form-select form-select-sm" id="status" name="status"><option value="">All</option>
+        <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}" th:selected="${f.status == s}">Pending</option></select></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="type">Type</label>
+      <select class="form-select form-select-sm" id="type" name="type"><option value="">All</option>
+        <option th:each="t : ${types}" th:value="${t.label}" th:text="${t.label}" th:selected="${f.type == t.label}">Call</option></select></div>
+    <div class="col-6 col-md-2" th:if="${me.managerOrAdmin}"><label class="form-label" for="assignee">Assigned to</label>
+      <select class="form-select form-select-sm" id="assignee" name="assignee"><option value="">Anyone</option>
+        <option th:each="u : ${owners}" th:value="${u.id}" th:text="${u.fullName}" th:selected="${f.assignee == u.id}">User</option></select></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="from">Due from</label><input class="form-control form-control-sm" type="date" id="from" name="from" th:value="${f.from}"></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="to">Due to</label><input class="form-control form-control-sm" type="date" id="to" name="to" th:value="${f.to}"></div>
+    <div class="col-6 col-md-2"><label class="form-label" for="sort">Sort by</label>
+      <select class="form-select form-select-sm" id="sort" name="sort"><option value="dueAt" th:selected="${sort == null or sort == 'dueAt'}">Due date</option><option value="priority" th:selected="${sort == 'priority'}">Priority</option><option value="status" th:selected="${sort == 'status'}">Status</option></select></div>
+    <div class="col-6 col-md-1"><label class="form-label" for="dir">Order</label>
+      <select class="form-select form-select-sm" id="dir" name="dir"><option value="asc" th:selected="${dir != 'desc'}">Asc</option><option value="desc" th:selected="${dir == 'desc'}">Desc</option></select></div>
+    <div class="col-auto"><div class="form-check mb-1"><input class="form-check-input" type="checkbox" id="overdue" name="overdue" value="true" th:checked="${f.overdue}"><label class="form-check-label" for="overdue">Overdue only</label></div></div>
+    <div class="col-12 col-md-auto d-flex gap-2"><button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button><a class="btn btn-outline-secondary btn-sm" th:href="@{/tasks}">Reset</a></div>
+  </form>
+  <div class="sf-table-wrap"><div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Activity</th><th>Type</th><th>Related to</th><th>Due</th><th>Priority</th><th>Status</th><th>Assigned to</th><th></th></tr></thead>
+      <tbody>
+        <tr th:each="t : ${page.content}">
+          <td><a class="fw-semibold" th:href="@{/tasks/{id}(id=${t.id})}" th:text="${t.title}">Task</a></td>
+          <td th:text="${t.activityType}">Call</td>
+          <td><a th:if="${t.relatedEntityType != null}" th:href="@{${t.relatedEntityType.url(t.relatedEntityId)}}" th:text="${t.relatedEntityType.label} + ' #' + ${t.relatedEntityId}">Lead #1</a><span th:if="${t.relatedEntityType == null}">-</span></td>
+          <td class="text-nowrap"><span th:text="${@fmt.dateTime(t.dueAt)}">due</span> <span class="sf-flag small d-block" th:if="${t.overdue}">Overdue</span></td>
+          <td><span th:replace="~{fragments/ui :: badge(${t.priority})}"></span></td>
+          <td><span th:replace="~{fragments/ui :: badge(${t.status})}"></span></td>
+          <td th:text="${t.assignedTo.fullName}">User</td>
+          <td class="text-end"><form th:if="${t.status.open}" th:action="@{/tasks/{id}/complete(id=${t.id})}" method="post"><input type="hidden" name="back" value="list"><button class="btn btn-outline-primary btn-sm" type="submit" title="Mark complete" aria-label="Mark complete"><i class="bi bi-check2"></i></button></form></td>
+        </tr>
+        <tr th:if="${page.empty}"><td colspan="8"><div class="sf-empty"><i class="bi bi-check2-square"></i>No activities match your filters.</div></td></tr>
+      </tbody>
+    </table>
+  </div></div>
+  <div th:replace="~{fragments/ui :: pager(${page}, '/tasks', ${qs})}"></div>
+</main>
+</body>
+</html>

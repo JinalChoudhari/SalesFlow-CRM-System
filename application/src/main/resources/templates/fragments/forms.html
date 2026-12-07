@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="input(label, field, type)" class="mb-3">
+  <label class="form-label" th:for="${field}" th:text="${label}">Label</label>
+  <input class="form-control" th:type="${type}" th:field="*{__${field}__}" th:errorclass="is-invalid">
+  <div class="invalid-feedback" th:errors="*{__${field}__}">error</div>
+</div>
+
+<div th:fragment="area(label, field, rows)" class="mb-3">
+  <label class="form-label" th:for="${field}" th:text="${label}">Label</label>
+  <textarea class="form-control" th:rows="${rows}" th:field="*{__${field}__}" th:errorclass="is-invalid"></textarea>
+  <div class="invalid-feedback" th:errors="*{__${field}__}">error</div>
+</div>
+
+<div th:fragment="globalErrors" th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert">
+  <div th:each="e : ${#fields.globalErrors()}" th:text="${e}">error</div>
+</div>
+</body>
+</html>

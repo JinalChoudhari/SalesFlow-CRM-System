@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('Products', 'products', ~{::main})}">
+<body>
+<main>
+
+  <!-- Page Header -->
+  <div class="sf-page-head">
+    <h1>Products &amp; services</h1>
+
+    <span class="badge sf-badge-secondary"
+          th:text="${page.totalElements} + ' found'">
+            0
+        </span>
+
+    <div class="sf-actions">
+      <a class="btn btn-primary"
+         th:if="${me.managerOrAdmin}"
+         th:href="@{/products/new}">
+        <i class="bi bi-plus-lg me-1"></i>New product
+      </a>
+    </div>
+  </div>
+
+  <!-- Search and Filters -->
+  <form class="sf-filter row g-2 align-items-end"
+        th:action="@{/products}"
+        method="get">
+
+    <div class="col-md-4">
+      <label class="form-label" for="q">Search</label>
+      <input class="form-control form-control-sm"
+             id="q"
+             name="q"
+             th:value="${q}"
+             placeholder="SKU or name">
+    </div>
+
+    <div class="col-6 col-md-3">
+      <label class="form-label" for="category">Category</label>
+
+      <select class="form-select form-select-sm"
+              id="category"
+              name="category">
+
+        <option value="">All</option>
+
+        <option th:each="c : ${categories}"
+                th:value="${c}"
+                th:text="${c}"
+                th:selected="${c == category}">
+          Cat
+        </option>
+
+      </select>
+    </div>
+
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="state">Status</label>
+
+      <select class="form-select form-select-sm"
+              id="state"
+              name="state">
+
+        <option value="">All</option>
+
+        <option value="ACTIVE"
+                th:selected="${state == 'ACTIVE'}">
+          Active
+        </option>
+
+        <option value="INACTIVE"
+                th:selected="${state == 'INACTIVE'}">
+          Inactive
+        </option>
+
+      </select>
+    </div>
+
+    <div class="col-12 col-md-auto d-flex gap-2">
+      <button class="btn btn-primary btn-sm" type="submit">
+        <i class="bi bi-funnel me-1"></i>Filter
+      </button>
+
+      <a class="btn btn-outline-secondary btn-sm"
+         th:href="@{/products}">
+        Reset
+      </a>
+    </div>
+
+  </form>
+
+  <!-- Products Table -->
+  <div class="sf-table-wrap">
+    <div class="table-responsive">
+
+      <table class="table table-hover align-middle">
+
+        <thead>
+        <tr>
+          <th>SKU</th>
+          <th>Name</th>
+          <th>Category</th>
+          <th class="sf-num">Unit price</th>
+          <th class="sf-num">Tax</th>
+          <th>Unit</th>
+          <th>Status</th>
+          <th th:if="${me.managerOrAdmin}"></th>
+        </tr>
+        </thead>
+
+        <tbody>
+
+        <tr th:each="p : ${page.content}">
+
+          <td class="text-nowrap fw-semibold"
+              th:text="${p.sku}">
+            SKU
+          </td>
+
+          <td>
+            <span th:text="${p.name}">Name</span>
+
+            <div class="small text-muted"
+                 th:text="${p.description}">
+              desc
+            </div>
+          </td>
+
+          <td th:text="${p.category != null ? p.category : '-'}">
+            Cat
+          </td>
+
+          <td class="sf-num"
+              th:text="${@fmt.money(p.unitPrice)}">
+            0
+          </td>
+
+          <td class="sf-num"
+              th:text="${p.taxRate} + '%'">
+            0%
+          </td>
+
+          <td th:text="${p.unitOfMeasure != null ? p.unitOfMeasure : '-'}">
+            -
+          </td>
+
+          <td>
+                            <span class="badge"
+                                  th:classappend="${p.active} ? 'sf-badge-success' : 'sf-badge-secondary'"
+                                  th:text="${p.active ? 'Active' : 'Inactive'}">
+                                Active
+                            </span>
+          </td>
+
+          <!-- Actions: Manager and Admin only -->
+          <td class="text-end text-nowrap"
+              th:if="${me.managerOrAdmin}">
+
+            <a class="btn btn-outline-secondary btn-sm"
+               th:href="@{/products/{id}/edit(id=${p.id})}">
+              Edit
+            </a>
+
+            <!-- Active Product: Deactivate -->
+            <th:block th:if="${p.active}">
+
+              <form class="d-inline"
+                    th:action="@{/products/{id}/toggle(id=${p.id})}"
+                    method="post"
+                    data-confirm="Deactivate this product? It stays on past quotations but cannot be added to new ones.">
+
+                <button class="btn btn-outline-secondary btn-sm"
+                        type="submit">
+                  Deactivate
+                </button>
+
+              </form>
+
+            </th:block>
+
+            <!-- Inactive Product: Activate -->
+            <th:block th:unless="${p.active}">
+
+              <form class="d-inline"
+                    th:action="@{/products/{id}/toggle(id=${p.id})}"
+                    method="post"
+                    data-confirm="Activate this product?">
+
+                <button class="btn btn-outline-secondary btn-sm"
+                        type="submit">
+                  Activate
+                </button>
+
+              </form>
+
+            </th:block>
+
+          </td>
+
+        </tr>
+
+        <!-- Empty State -->
+        <tr th:if="${page.empty}">
+          <td colspan="8">
+            <div class="sf-empty">
+              <i class="bi bi-box-seam"></i>
+              No products found.
+            </div>
+          </td>
+        </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <div th:replace="~{fragments/ui :: pager(${page}, '/products', ${qs})}">
+  </div>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout('Notifications', 'notifications', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <h1>Notifications</h1>
+    <div class="sf-actions">
+      <div class="btn-group" role="group"><a class="btn btn-sm" th:classappend="${filter != 'unread'} ? 'btn-dark' : 'btn-outline-secondary'" th:href="@{/notifications}">All</a>
+        <a class="btn btn-sm" th:classappend="${filter == 'unread'} ? 'btn-dark' : 'btn-outline-secondary'" th:href="@{/notifications(filter='unread')}">Unread</a></div>
+      <form th:action="@{/notifications/read-all}" method="post"><button class="btn btn-outline-secondary btn-sm" type="submit"><i class="bi bi-check2-all me-1"></i>Mark all as read</button></form>
+    </div>
+  </div>
+  <div class="card"><ul class="list-group list-group-flush">
+    <li class="list-group-item d-flex align-items-start gap-3" th:each="n : ${page.content}" th:classappend="${!n.read} ? 'bg-light'">
+      <i class="bi mt-1 fs-5" th:classappend="${n.read} ? 'bi-bell text-muted' : 'bi-bell-fill'" style="color:var(--sf-rose)"></i>
+      <div class="me-auto"><div th:classappend="${!n.read} ? 'fw-semibold'" th:text="${n.title}">Title</div><div th:text="${n.message}">Message</div>
+        <div class="small text-muted" th:text="${@fmt.dateTime(n.createdAt)}">date</div></div>
+      <form th:action="@{/notifications/{id}/read(id=${n.id})}" method="post" class="d-flex gap-1">
+        <button class="btn btn-outline-primary btn-sm" type="submit" name="then" value="open" th:if="${n.relatedEntityType != null}">Open</button>
+        <button class="btn btn-outline-secondary btn-sm" type="submit" name="then" value="stay" th:if="${!n.read}">Mark read</button></form>
+    </li>
+    <li class="list-group-item" th:if="${page.empty}"><div class="sf-empty"><i class="bi bi-bell-slash"></i>No notifications.</div></li>
+  </ul></div>
+  <div th:replace="~{fragments/ui :: pager(${page}, '/notifications', ${'filter=' + filter})}"></div>
+</main>
+</body>
+</html>

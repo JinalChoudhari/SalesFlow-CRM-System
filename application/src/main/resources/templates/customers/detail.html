@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{fragments/layout :: layout(${customer.customerName}, 'customers', ~{::main})}">
+<body>
+<main>
+  <div class="sf-page-head">
+    <div><h1 th:text="${customer.customerName}">Customer</h1>
+      <div class="text-muted"><span th:text="${customer.company}">Company</span> <span th:replace="~{fragments/ui :: badge(${customer.status})}"></span></div></div>
+    <div class="sf-actions">
+      <a class="btn btn-outline-secondary" th:href="@{/customers}" data-back><i class="bi bi-arrow-left me-1"></i>Back</a>
+      <a class="btn btn-outline-secondary" th:href="@{/customers/{id}/edit(id=${customer.id})}"><i class="bi bi-pencil me-1"></i>Edit</a>
+      <a class="btn btn-outline-secondary" th:href="@{/quotations/new(customerId=${customer.id})}"><i class="bi bi-file-earmark-plus me-1"></i>New quotation</a>
+      <a class="btn btn-primary" th:href="@{/deals/new(customerId=${customer.id})}"><i class="bi bi-plus-lg me-1"></i>New deal</a>
+    </div>
+  </div>
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="card mb-3"><div class="card-header">Profile</div><div class="card-body"><dl class="sf-dl">
+        <dt>Email</dt><dd><a th:if="${customer.email != null}" th:href="'mailto:' + ${customer.email}" th:text="${customer.email}">e</a><span th:if="${customer.email == null}">-</span></dd>
+        <dt>Phone</dt><dd th:text="${customer.phone != null ? customer.phone : '-'}">-</dd>
+        <dt>Industry</dt><dd th:text="${customer.industry != null ? customer.industry : '-'}">-</dd>
+        <dt>Address</dt><dd th:text="${customer.address != null ? customer.address : '-'}">-</dd>
+        <dt>Owner</dt><dd th:text="${customer.owner != null ? customer.owner.fullName : '-'}">-</dd>
+        <dt>Customer since</dt><dd th:text="${@fmt.date(customer.createdAt.toLocalDate())}">-</dd>
+        <dt>Requirements</dt><dd style="white-space:pre-line" th:text="${customer.requirements != null ? customer.requirements : '-'}">-</dd>
+        <dt>Preferences</dt><dd style="white-space:pre-line" th:text="${customer.preferences != null ? customer.preferences : '-'}">-</dd>
+        <dt>Notes</dt><dd style="white-space:pre-line" th:text="${customer.notes != null ? customer.notes : '-'}">-</dd>
+      </dl></div></div>
+      <div class="card" th:if="${!#lists.isEmpty(leads)}"><div class="card-header">Originating lead(s)</div>
+        <ul class="list-group list-group-flush"><li class="list-group-item" th:each="l : ${leads}"><a th:href="@{/leads/{id}(id=${l.id})}" th:text="${l.leadName}">Lead</a>
+          <div class="small text-muted">Converted <span th:text="${@fmt.date(l.convertedAt.toLocalDate())}">d</span></div></li></ul></div>
+    </div>
+    <div class="col-lg-8"><div class="card"><div class="card-body">
+      <ul class="nav nav-tabs mb-3" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-timeline" type="button" role="tab">Activity timeline</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-deals" type="button" role="tab">Deals <span class="badge sf-badge-secondary" th:text="${#lists.size(deals)}">0</span></button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-quotes" type="button" role="tab">Quotations <span class="badge sf-badge-secondary" th:text="${#lists.size(quotations)}">0</span></button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-tasks" type="button" role="tab">Tasks</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-docs" type="button" role="tab">Documents</button></li>
+      </ul>
+      <div class="tab-content">
+        <div class="tab-pane fade show active" id="tab-timeline"><div th:replace="~{fragments/ui :: timeline(${timeline}, 'CUSTOMER', ${customer.id})}"></div></div>
+        <div class="tab-pane fade" id="tab-deals">
+          <div th:if="${#lists.isEmpty(deals)}" class="sf-empty"><i class="bi bi-kanban"></i>No deals yet.</div>
+          <div class="table-responsive" th:unless="${#lists.isEmpty(deals)}"><table class="table align-middle"><thead><tr><th>Deal</th><th>Stage</th><th class="sf-num">Amount</th><th>Close</th></tr></thead><tbody>
+            <tr th:each="d : ${deals}"><td><a th:href="@{/deals/{id}(id=${d.id})}" th:text="${d.title}">Deal</a></td><td><span class="badge sf-badge-primary" th:text="${d.stage}">Stage</span></td>
+              <td class="sf-num" th:text="${@fmt.money(d.amount)}">0</td><td th:text="${@fmt.date(d.expectedCloseDate)}">-</td></tr></tbody></table></div>
+        </div>
+        <div class="tab-pane fade" id="tab-quotes">
+          <div th:if="${#lists.isEmpty(quotations)}" class="sf-empty"><i class="bi bi-file-earmark-text"></i>No quotations yet.</div>
+          <div class="table-responsive" th:unless="${#lists.isEmpty(quotations)}"><table class="table align-middle"><thead><tr><th>Number</th><th>Status</th><th class="sf-num">Total</th><th>Valid until</th></tr></thead><tbody>
+            <tr th:each="q : ${quotations}"><td><a th:href="@{/quotations/{id}(id=${q.id})}" th:text="${q.displayNumber}">QT</a></td><td><span th:replace="~{fragments/ui :: badge(${q.status})}"></span></td>
+              <td class="sf-num" th:text="${@fmt.money(q.grandTotal)}">0</td><td th:text="${@fmt.date(q.validUntil)}">-</td></tr></tbody></table></div>
+        </div>
+        <div class="tab-pane fade" id="tab-tasks"><div th:replace="~{fragments/ui :: tasks(${tasks}, 'CUSTOMER', ${customer.id})}"></div></div>
+        <div class="tab-pane fade" id="tab-docs"><div th:replace="~{fragments/ui :: attachments(${attachments}, 'CUSTOMER', ${customer.id})}"></div></div>
+      </div>
+    </div></div></div>
+  </div>
+</main>
+</body>
+</html>
